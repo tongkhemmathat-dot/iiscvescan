@@ -28,9 +28,13 @@ The script changes nothing on the host. It only writes its output folder and a z
 Windows 7 / Server 2008 R2 through Windows 11 / Server 2025, Windows PowerShell 2.0–5.1 and PowerShell 7, any OS
 language, with or without IIS / SQL Server. A 32-bit PowerShell relaunches itself as 64-bit.
 
+## Download
+
+**[⬇ Ready-to-run zip on the Releases page](https://github.com/tongkhemmathat-dot/iiscvescan/releases/latest)**. Extract it and run; nothing to install.
+
 ## Quick start
 
-1. Copy `Invoke-IRTriage.ps1`, `run_triage.cmd`, `run_triage_nemesiis.cmd` and (optional) `ioc.txt` into one folder on the host.
+1. Extract the zip, or copy `Invoke-IRTriage.ps1`, `run_triage.cmd`, `run_triage_nemesiis.cmd` and (optional) `ioc.txt` into one folder on the host.
 2. Right-click a launcher → **Run as administrator**:
    - `run_triage.cmd`: last 3 days
    - `run_triage_nemesiis.cmd`: from 2026-12-07 00:00 UTC (covers the first NemesIIS / iis2bleed exploitation)

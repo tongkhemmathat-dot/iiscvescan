@@ -33,9 +33,14 @@
 Windows 7 / Server 2008 R2 ขึ้นไป จนถึง Windows 11 / Server 2025 ใช้ได้กับ PowerShell 2.0–5.1 และ PowerShell 7 ทุกภาษาของ Windows
 ทั้งเครื่องที่มีและไม่มี IIS / SQL Server ถ้าเปิดด้วย PowerShell 32 บิต สคริปต์จะสลับไปใช้ 64 บิตให้เอง
 
+## ดาวน์โหลด
+
+**[⬇ ดาวน์โหลดแพ็กเกจพร้อมใช้ (zip) จากหน้า Releases](https://github.com/tongkhemmathat-dot/iiscvescan/releases/latest)**
+แตกไฟล์แล้วรันได้ทันที ไม่ต้องติดตั้งอะไรเพิ่ม
+
 ## วิธีใช้แบบเร็ว
 
-1. คัดลอก `Invoke-IRTriage.ps1`, `run_triage.cmd`, `run_triage_nemesiis.cmd` และ `ioc.txt` (ไม่บังคับ) ไปไว้ในโฟลเดอร์เดียวกันบนเครื่องที่จะตรวจ
+1. แตกไฟล์ zip หรือคัดลอก `Invoke-IRTriage.ps1`, `run_triage.cmd`, `run_triage_nemesiis.cmd` และ `ioc.txt` (ไม่บังคับ) ไปไว้ในโฟลเดอร์เดียวกันบนเครื่องที่จะตรวจ
 2. คลิกขวาที่ตัวเปิดใช้งาน แล้วเลือก **Run as administrator**
    - `run_triage.cmd`: ตรวจย้อนหลัง 3 วัน
    - `run_triage_nemesiis.cmd`: ตรวจตั้งแต่ 2026-12-07 00:00 UTC ให้ครอบคลุมการโจมตี NemesIIS / iis2bleed ครั้งแรก
