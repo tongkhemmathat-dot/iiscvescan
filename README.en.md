@@ -2,119 +2,107 @@
 
 English | [ภาษาไทย](README.md)
 
-Read-only PowerShell triage for Windows hosts suspected of compromise, with focus on IIS web servers and the
+Read-only PowerShell tooling for Windows hosts suspected of compromise, with focus on IIS web servers and the
 December 2026 IIS vulnerabilities:
 
 - **NemesIIS – CVE-2026-142748** (.NET Framework / ASP.NET pre-auth RCE, exploited in the wild)
 - **iis2bleed – CVE-2026-145705** (HTTP.sys memory disclosure over HTTP/2 / HTTP/3)
 
-It answers two questions:
+It answers **(1) were files dropped or persistence planted?** and **(2) are there signs of data theft or credential
+exposure?** It also checks the patch / exposure status of both CVEs and hunts IIS logs for attack patterns.
 
-1. **Were files dropped or persistence planted?** Webshells, compiled exploit payloads in `Temporary ASP.NET Files`,
-   new executables/scripts in drop folders, scheduled tasks, services, Run keys, WMI, IIS native modules, accounts,
-   Defender exclusions, known NemesIIS campaign artefacts.
-2. **Are there signs of data theft or credential exposure?** Staged archives/DB backups/dumps, exfil and
-   remote-access tools, outbound connections, BITS transfers, credential dumping, SQL Server backups/config changes,
-   explicit machineKeys, passwords in account descriptions.
+## Two ways to run
 
-It also checks the **patch / exposure status** for both CVEs, scans IIS logs for generic web-attack patterns
-(NemesIIS, command execution, Log4Shell, ProxyShell, Telerik, webshell names, SQLi, traversal) and the iis2bleed request
-pattern, and **copies the raw IIS / HTTPERR logs** of the window for offline analysis.
+| Mode | When | Files |
+|---|---|---|
+| **A. Two-stage (recommended)** | Always, and especially when **endpoint protection blocks the script** (`ScriptContainedMaliciousContent`) | `Collect-IRData.ps1` on the host → `Analyze-IRData.ps1` on the analyst PC |
+| B. Single step | The host allows the script to run | `Invoke-IRTriage.ps1` |
 
-The script changes nothing on the host. It only writes its output folder and a zip.
+Detection scripts contain malware keywords (e.g. `mimikatz`, `DownloadString`), so AMSI-based protection often blocks
+them. In mode A the on-host collector contains **no detection logic or keywords**: it only gathers raw data. All rules
+run off-host. This also minimises the footprint on a compromised machine, and you can re-analyse with updated rules
+without touching the host again.
 
-## Compatibility
-
-Windows 7 / Server 2008 R2 through Windows 11 / Server 2025, Windows PowerShell 2.0–5.1 and PowerShell 7, any OS
-language, with or without IIS / SQL Server. A 32-bit PowerShell relaunches itself as 64-bit.
+> Neither mode changes anything on the host. Only the output folder and zip are written.
 
 ## Download
 
-**[⬇ Ready-to-run zip on the Releases page](https://github.com/tongkhemmathat-dot/iiscvescan/releases/latest)**. Extract it and run; nothing to install.
+**[⬇ Releases](https://github.com/tongkhemmathat-dot/iiscvescan/releases/latest)** contain two zips:
 
-```
-iiscvescan/
-├─ Invoke-IRTriage.ps1        main script
-├─ run_triage.cmd             launcher: last 3 days
-├─ run_triage_nemesiis.cmd    launcher: from 2026-12-07 00:00 UTC
-├─ ioc.txt                    public NemesIIS IOCs (edit / delete as needed)
-├─ README.txt                 detailed guide (Thai)
-├─ README.md / README.en.md   short guide (Thai / English)
-└─ AI_ANALYSIS_GUIDE.md       guide for AI-assisted analysis
-```
-
-Verify the download against the SHA-256 shown on the release page, and unblock it if Windows SmartScreen
-complains about the `.cmd` files:
+| File | For | Contents |
+|---|---|---|
+| `iiscvescan-collector-v*.zip` | **the host** (small, no detection rules) | `Collect-IRData.ps1`, `run_collect.cmd`, `run_collect_nemesiis.cmd`, `README_COLLECT.txt` |
+| `iiscvescan-v*.zip` | **the analyst PC** (everything) | analyzer, `ioc.txt`, `Invoke-IRTriage.ps1`, guides |
 
 ```powershell
-Get-FileHash .\iiscvescan-v*.zip -Algorithm SHA256
-Unblock-File .\iiscvescan-v*.zip
+Get-FileHash .\iiscvescan-*.zip -Algorithm SHA256   # compare with the release page
+Unblock-File .\iiscvescan-*.zip                      # if SmartScreen complains
 ```
 
-## Quick start
+## Mode A
 
-1. Extract the zip, or copy `Invoke-IRTriage.ps1`, `run_triage.cmd`, `run_triage_nemesiis.cmd` and (optional) `ioc.txt` into one folder on the host.
-2. Right-click a launcher → **Run as administrator**:
-   - `run_triage.cmd`: last 3 days
-   - `run_triage_nemesiis.cmd`: from 2026-12-07 00:00 UTC (covers the first NemesIIS / iis2bleed exploitation)
-3. Collect `C:\IR_Triage_<HOST>_<yyyyMMdd_HHmmss>.zip`.
+**Step 1 – on the host** (Administrator)
+1. Extract `iiscvescan-collector-v*.zip`, e.g. to `C:\IR\`.
+2. Right-click → **Run as administrator**: `run_collect.cmd` (last 3 days) or `run_collect_nemesiis.cmd` (from 2026-12-07 00:00 UTC).
+3. Take `C:\IR_Collect_<HOST>_<time>.zip` off the host.
 
-Or run it directly from an elevated prompt:
+**Step 2 – on the analyst PC** (Windows, PowerShell 5.1+, no admin needed)
+1. Extract `iiscvescan-v*.zip`.
+2. **Drag the collection zip onto `run_analyze.cmd`**, or:
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\Analyze-IRData.ps1 -Path C:\cases\IR_Collect_HOST_20261210_120000.zip
+   ```
+3. Read `<zip name>_analysis\summary.txt` and `FINDINGS.csv`.
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Invoke-IRTriage.ps1 -DebugLog
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Invoke-IRTriage.ps1 -Days 7 -AllDrives
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Invoke-IRTriage.ps1 -SinceUtc "2026-12-07 00:00" -IisLogDays 5
-```
+The analyzer contains detection signatures. Allow its folder on the analyst PC if local protection flags it.
+
+## Mode B
+
+Extract `iiscvescan-v*.zip` on the host and run `run_triage.cmd` or `run_triage_nemesiis.cmd` as administrator.
+Results: `C:\IR_Triage_<HOST>_<time>.zip`. If you get `ScriptContainedMaliciousContent`, use mode A.
 
 ## Main options
 
-| Option | Default | Meaning |
-|---|---|---|
-| `-Days N` | 3 | Window = last N days (ignored when `-SinceUtc` is given) |
-| `-SinceUtc "yyyy-MM-dd HH:mm"` | – | Window start in UTC |
-| `-IisLogDays N` | window | Days of raw IIS/HTTPERR logs to copy (`0` = none) |
-| `-MaxIisLogMB N` | 2048 | Size cap for copied logs (newest first) |
-| `-IisLogDir <dir>` | – | Extra IIS log folders |
-| `-IocFile <file>` | `ioc.txt` beside the script | IOC list: IPv4 = IP IOC, 64-hex = SHA-256, other = string/file name, `#` = comment |
-| `-IocIp`, `-IocString` | – | Extra IOCs (comma-separated) |
-| `-AllDrives` | off | Scan every fixed drive for new/changed files (slow) |
-| `-OutDir <dir>` | `C:\IR_Triage_<host>_<time>` | Output folder |
-| `-DebugLog` | off (on in launchers) | Write `debug.log` (timings, counts, skip/flag decisions) |
+Collector / Invoke-IRTriage: `-Days N` (3), `-SinceUtc "yyyy-MM-dd HH:mm"`, `-IisLogDays N`, `-MaxIisLogMB N` (2048),
+`-IisLogDir <dir>`, `-AllDrives`, `-OutDir <dir>`, collector only: `-NoWebContent` (list/hash web-root scripts but do not copy them).
+
+Analyzer: `-Path <zip|folder>` (required), `-IocFile` (default `ioc.txt` beside the script; IPv4 = IP, 64-hex = SHA-256,
+other = string/file name), `-IocIp`, `-IocString`, `-SinceUtc` (override window), `-OutDir`, `-DebugLog`.
 
 ## Output
 
-Start with `summary.txt` / `FINDINGS.csv` (HIGH / MEDIUM). Other files: `hostinfo.txt` (incl. vulnerability status),
-`iis_exploit_lines.csv`, `iis_logs\` + `iis_logs_manifest.csv`, `temp_aspnet_files.csv`, `webroot_scripts.csv`,
-`files_new_or_modified.csv`, persistence CSVs, `processes.csv`, `tcp_connections.csv`, `eventlog_timeline.csv`, `evtx\`,
-`debug.log`, `errors.log`, `timings.csv`. See [README.txt](README.txt) (Thai) and
-[AI_ANALYSIS_GUIDE.md](AI_ANALYSIS_GUIDE.md) for the full description.
+Start with `summary.txt` / `FINDINGS.csv` (HIGH / MEDIUM). Also `hostinfo.txt` (host, patch status, event-log coverage),
+`iis_exploit_lines.csv`, `temp_aspnet_files.csv`, `webroot_scripts.csv`, `files_new_or_modified.csv`, persistence CSVs,
+`processes.csv`, `tcp_connections.csv`, `eventlog_timeline.csv`. See [README.txt](README.txt) (Thai) and
+[AI_ANALYSIS_GUIDE.md](AI_ANALYSIS_GUIDE.md). For AI-assisted analysis, give the assistant `AI_ANALYSIS_GUIDE.md` with the results.
 
-To have an AI assistant analyse a result, give it `AI_ANALYSIS_GUIDE.md` together with the output zip.
+## Compatibility
+
+- Collector / Invoke-IRTriage: Windows 7 / 2008 R2 → Windows 11 / Server 2025, PowerShell 2.0–5.1 and 7, any language. 32-bit PowerShell relaunches as 64-bit.
+- Analyzer: Windows with PowerShell 5.1+ (uses `Get-WinEvent -Path` for .evtx files).
 
 ## IOCs
 
-`ioc.txt` ships with public NemesIIS IOCs (Huntress, Field Effect, Recon InfoSec, ThreatDefence; Dec 2026) and IPs
-observed in an investigated intrusion. Most are rented hosting that rotates quickly: treat hits as leads.
-Edit or delete the file for other cases. The generic detection rules work without it.
+`ioc.txt` ships with public NemesIIS IOCs (Huntress, Field Effect, Recon InfoSec, ThreatDefence; Dec 2026) and IPs observed
+in an investigated intrusion. Treat hits as leads. Edit it and re-run the analyzer: you do not need to collect again.
 
 ## Cautions
 
-- Run as Administrator, or Security log, Prefetch, BAM and other users' data will be missing.
-- EDR/AV may flag the script because it contains detection strings (e.g. `DownloadFile`, `mimikatz`). Tell your SOC first.
-- No HIGH findings does **not** prove a host is clean. IIS logs omit POST bodies, and many hosts lack process auditing.
-  Correlate with EDR telemetry and firewall/proxy logs.
-- The output (including copied IIS logs) contains internal and user data. Handle it as confidential incident data.
-- Collect memory/disk images first if you need them. Running the script updates some file access times.
-- If `Compiled payload` is reported, preserve the files in `Temporary ASP.NET Files` before cleaning up.
-- Patch tables in the script come from public December 2026 reporting. Confirm them against Microsoft's advisories.
+- Run the collector as Administrator.
+- **Do not disable or bypass endpoint protection** on a possibly compromised host. Use mode A, or ask your SOC for a targeted (hash-based) allow rule.
+- No HIGH finding does not prove a host is clean. IIS logs omit POST bodies, process auditing is often off, and the collector does not copy binaries (hash only). Correlate with EDR and firewall/proxy logs.
+- Output contains internal data (web.config, logs, account names): keep it confidential and never commit it to this repository.
+- Take memory/disk images first if you need them.
+- **Patching does not undo key theft.** Rotate machineKey / AutoGenKeys and web.config secrets on any host that was exploited.
+- Patch tables come from public December 2026 reporting. Confirm them against Microsoft's advisories.
 
 ## Changelog
 
 | Version | Changes |
 |---|---|
-| v1.0.1 | Script prints its version (console, `hostinfo.txt`, `debug.log`). READMEs add download, SHA-256 check and Unblock-File notes. |
-| v1.0.0 | First release: dropped files / persistence / data-theft checks, NemesIIS + iis2bleed patch status, IIS log rules, IIS log collection. |
+| v2.0.0 | Two-stage mode: `Collect-IRData.ps1` (no detection content, AMSI-friendly) + `Analyze-IRData.ps1` (offline). New launchers and a separate collector package. |
+| v1.0.1 | Script prints its version. READMEs add download, SHA-256 and Unblock-File notes. |
+| v1.0.0 | First release (`Invoke-IRTriage.ps1`, single step). |
 
 ## References
 

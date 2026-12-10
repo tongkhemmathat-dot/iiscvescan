@@ -1,6 +1,7 @@
 # triage output and collected evidence must never be committed
 IR_Triage_*/
-IR_Triage_*.zip
+IR_Collect_*/
+*_analysis/
 *.zip
 *.evtx
 *.log

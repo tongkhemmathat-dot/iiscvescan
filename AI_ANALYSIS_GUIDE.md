@@ -1,7 +1,14 @@
 # IR Triage Output – Analysis Guide for AI Agents
 
-This guide is for an AI agent that receives the output of `Invoke-IRTriage.ps1` (a folder or zip named
-`IR_Triage_<HOST>_<yyyyMMdd_HHmmss>`). The agent must decide whether the host was compromised, whether files or
+This guide is for an AI agent that receives iiscvescan results. The results come in one of two forms, and both use the
+file names in §3:
+- **Single step:** output of `Invoke-IRTriage.ps1`, a folder or zip named `IR_Triage_<HOST>_<yyyyMMdd_HHmmss>`. Its run trace is `debug.log` / `errors.log`.
+- **Two stage:** `Collect-IRData.ps1` on the host produces `IR_Collect_<HOST>_<time>` (raw data, see §3b). `Analyze-IRData.ps1` on an analyst PC then produces
+  `IR_Collect_<HOST>_<time>_analysis\` with the files in §3. The analysis trace is `analysis_debug.log`. The collector trace is
+  `collector\debug.log` / `collector\errors.log` inside the collection. Re-run the analyzer (e.g. with an updated `ioc.txt` or `-SinceUtc`)
+  instead of asking for a new collection.
+
+The agent must decide whether the host was compromised, whether files or
 persistence were dropped, and whether data was stolen. The guide also covers the IIS vulnerabilities published in
 December 2026 (NemesIIS CVE-2026-142748 and iis2bleed CVE-2026-145705).
 
@@ -65,6 +72,26 @@ hosting that rotates quickly, so treat hits as **leads**. The values the run act
   earlier period when they cover it.
 
 ---
+
+## 3b. Raw collection layout (`Collect-IRData.ps1`)
+
+All times are **host local** in `yyyy-MM-ddTHH:mm:ss` (culture independent). `meta\host.csv` → `UtcOffsetMinutes` converts them to UTC.
+
+| Path | Content |
+|---|---|
+| `meta\host.csv` | Key/Value facts: OS, build/UBR, last boot, collection time, UTC offset, admin, System.Web.dll / http.sys versions, HTTP/2/3 registry, logging policy, AutoGenKeys count, window (`SinceUtc`) |
+| `meta\eventlogs.csv`, `meta\hotfixes.csv`, `meta\auditpol.txt`, `meta\8dot3.txt`, `meta\disks.csv` | Event-log presence/oldest event, hotfixes, audit policy, 8.3 state, disks |
+| `iis\applicationHost.config` (+ administration / redirection), `iis\webroots.csv`, `iis\global_modules.csv` | IIS config copies, site → physical path, native modules with signature / SHA-256 |
+| `webroot\files.csv` + `webroot\content\` (`content_map.csv`) | Every file in every web root; web script/config files copied (unless `-NoWebContent`) |
+| `tempaspnet\files.csv` + `tempaspnet\content\` | Temporary ASP.NET Files listing; files changed in the window copied |
+| `files\changed.csv` + `files\content\` | Files created/modified in the window (hash, signature for PE); scripts/web files ≤ 1 MB copied. **Binaries are never copied.** |
+| `files\locations.csv`, `files\top_folders.csv`, `files\exe_inventory.csv` | Fixed drop locations listed regardless of date; top-level folders; depth-4 .exe inventory |
+| `persistence\tasks.csv` + `persistence\content\` (task XML), `services.csv`, `autoruns.csv` (Run/Winlogon/AppInit/IFEO/Startup), `wmi.csv`, `defender_exclusions.csv`, `users.csv`, `admins.csv` | Autostart and accounts |
+| `live\processes.csv`, `live\tcp.csv`, `live\dns.csv`/`dns.txt`, `live\hosts.txt`, `live\firewall_profiles.txt`, `live\firewall\*.log` | Live state at collection time |
+| `exec\prefetch.csv`, `exec\bam.csv`, `exec\pshistory_*.txt` | Execution traces |
+| `evtx\*.evtx` | Full exports of the key logs |
+| `iis_logs\<W3SVCn or HTTPERR>\*.log`, `iis_logs\manifest.csv` | Raw IIS logs for the window (size-capped) |
+| `sql\*ERRORLOG*` | SQL Server error logs changed in the window |
 
 ## 3. Output layout
 

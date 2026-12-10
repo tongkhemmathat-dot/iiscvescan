@@ -1,8 +1,35 @@
 ﻿=====================================================================
- IR Triage Script - สคริปต์ตรวจสอบเครื่อง Windows ที่สงสัยว่าถูกเจาะระบบ
- Invoke-IRTriage.ps1 + run_triage.cmd / run_triage_nemesiis.cmd (+ ioc.txt ถ้ามี)
- https://github.com/tongkhemmathat-dot/iiscvescan  (เวอร์ชัน 1.0.1)
+ IR Triage - สคริปต์ตรวจสอบเครื่อง Windows ที่สงสัยว่าถูกเจาะระบบ
+ https://github.com/tongkhemmathat-dot/iiscvescan  (เวอร์ชัน 2.0.0)
 =====================================================================
+
+0. เลือกวิธีใช้
+---------------------------------------------------------------------
+  แบบ A - 2 ขั้นตอน (แนะนำ / ใช้เมื่อ antivirus บล็อกสคริปต์)
+    ขั้นที่ 1 บนเครื่องที่จะตรวจ:  Collect-IRData.ps1
+              (run_collect.cmd / run_collect_nemesiis.cmd)
+              เก็บข้อมูลดิบอย่างเดียว ไม่มีกฎตรวจจับในตัว จึงไม่ติด antivirus
+              ได้ไฟล์ C:\IR_Collect_<ชื่อเครื่อง>_<วันเวลา>.zip
+    ขั้นที่ 2 บนเครื่องผู้วิเคราะห์:  Analyze-IRData.ps1
+              (ลาก zip จากขั้นที่ 1 มาวางบน run_analyze.cmd)
+              ได้ผลที่ <ชื่อ zip>_analysis\  ใช้ไฟล์ชื่อเดียวกับแบบ B
+              (summary.txt, FINDINGS.csv ฯลฯ ตามข้อ 6)
+              ต้องใช้ Windows + PowerShell 5.1 ขึ้นไป ไม่ต้องเป็น Administrator
+              แก้ ioc.txt แล้ววิเคราะห์ซ้ำได้ ไม่ต้องกลับไปเก็บข้อมูลใหม่
+
+  แบบ B - ขั้นตอนเดียว:  Invoke-IRTriage.ps1
+              (run_triage.cmd / run_triage_nemesiis.cmd)
+              เก็บและวิเคราะห์บนเครื่องเป้าหมายในครั้งเดียว
+              ถ้าขึ้น "ScriptContainedMaliciousContent" = antivirus บล็อก
+              ให้เปลี่ยนไปใช้แบบ A  (อย่าปิดหรือหลบ antivirus)
+
+  แพ็กเกจในหน้า Releases
+    iiscvescan-collector-v*.zip  สำหรับเครื่องเป้าหมาย (เฉพาะตัวเก็บข้อมูล)
+    iiscvescan-v*.zip            ชุดเต็ม สำหรับเครื่องผู้วิเคราะห์
+
+  หัวข้อ 1-8 ด้านล่างอธิบายสิ่งที่ตรวจ ตัวเลือก และการอ่านผล ซึ่งใช้ได้กับทั้ง 2 แบบ
+  ตัวเลือกของ Collect-IRData.ps1 เหมือนกับข้อ 4 (ยกเว้นตัวเลือก IOC ซึ่งใส่ตอนวิเคราะห์)
+  และมี -NoWebContent เพิ่ม (ไม่คัดลอกไฟล์สคริปต์/config จาก web root)
 
 1. ใช้ทำอะไร
 ---------------------------------------------------------------------
