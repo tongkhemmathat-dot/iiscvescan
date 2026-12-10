@@ -1,0 +1,141 @@
+﻿# IOC list read automatically by Invoke-IRTriage.ps1 when this file sits next to the script.
+# One value per line. IPv4 = IP IOC; 64-hex = SHA-256 file hash; anything else = string / file-name IOC.
+# '#' starts a comment. Delete or empty this file to run with generic rules only.
+# Values are re-fanged (no [.]) because the script matches them literally. Do NOT browse to them.
+
+# =====================================================================
+# A. Observed in an investigated NemesIIS intrusion (2026-12-09/10) - from IIS logs / EDR
+# =====================================================================
+# C2 / stage-2 (EDR: http://180.71.194.241:9999/s -> C:\ProgramData\d.bat; Huntress: :4999/s, :5999/s = miner installer)
+180.71.194.241
+# exploit source IPs seen in that intrusion's IIS logs
+51.158.203.95
+31.57.24.243
+45.91.132.49
+193.56.255.235
+134.209.214.41
+178.128.46.165
+178.62.196.82
+d.bat
+NEMESIIS
+__nemesiis
+pf657677706
+X-NemesIIS
+aspnet_webadmin_b03f5f7f11d50a3a
+HttpContext.Current.Request("c")
+
+# =====================================================================
+# B. Public NemesIIS (CVE-2026-142748) IOCs, Dec 9-10 2026
+#    Sources: Huntress IoC CSV 20261210, Field Effect, Recon InfoSec, ThreatDefence
+#    Mostly rented hosting that rotates fast: treat hits as leads.
+# =====================================================================
+# --- exploit sources (Recon InfoSec) ---
+159.65.90.60
+143.110.248.102
+137.184.195.44
+159.223.33.120
+138.197.154.169
+162.243.114.228
+134.209.196.5
+64.227.158.5
+23.166.88.228
+# --- exploit sources (ThreatDefence) ---
+38.107.226.234
+38.114.120.119
+38.143.66.60
+38.75.137.171
+38.91.106.108
+38.91.106.5
+38.91.107.112
+38.99.82.151
+23.166.88.28
+23.166.88.129
+23.154.136.177
+67.220.7.79
+67.220.72.79
+67.220.73.34
+67.220.85.202
+68.168.29.21
+68.168.29.23
+68.164.5.119
+169.197.142.15
+203.55.81.2
+# --- payload / C2 / reverse shell hosts (Huntress, Field Effect, ThreatDefence) ---
+149.104.111.71
+129.226.91.205
+38.102.85.181
+45.39.198.18
+104.243.43.115
+149.56.17.168
+132.243.175.158
+134.255.225.217
+38.242.137.130
+59.96.60.100
+179.43.175.22
+45.248.9.172
+45.86.68.64
+38.33.137.165
+# --- domains / URL fragments ---
+c05.45-39-198-18.sslip.io
+kaquanhao.oss-cn-hongkong.aliyuncs.com
+td-pool-01.f1push-eino.workers.dev
+pub-9156483da38d45109355f96a7ae12cc1.r2.dev
+179.43.175.22.nip.io
+gulf.moneroocean.stream
+888317.xyz
+filebin.net/nemesiis2026
+/Swagger/Display/ver2/
+/Swagger/Define/ver2/
+/Q1fc8a9OCb7AsC6f/
+# --- file names (generic names such as nw.exe / install.ps1 left out: too common) ---
+netsrv.exe
+tesst.json
+nm-helper.exe
+netsvc.exe
+winsvc.exe
+gp.exe
+GodPotato-NET4.exe
+FinalNimAgent.exe
+m15.dll
+zz_probe.txt
+avkiller_2d.zip
+v8agent.exe
+AGHelper_x64.exe
+Administrator_svc.ps1
+recovery-stage.ps1
+EfsRuntime.cs.gz
+Invoke-ConPtyShell.ps1
+# --- strings seen in commands / payloads ---
+NEMESIIS-RCE
+NEMESIIS-CMD-BEGIN
+__NEMESIIS_DONE__
+ENDNMSS
+echo RCE:
+# --- SHA-256 ---
+3759c83512fb5e5012177285393a5ddcc3b221ca426373da997d5dd7dc029adb
+0d3f761873a729132988c52770e8aa379724e582bf37fc917c07e05bed1a7fa3
+1a7e72ba208a6bf250530ff5b7796fda7aa23fb7db9ddcde0f894675b48529c0
+1e2d3265e4b6eb47f79a5b0aa7c81e809aece78f302b328054dce44be4e11e96
+29034afdc04c9ba19b0c14c4f62ac3adecebd161366f4dcb511f170b47bc4faa
+30f1d6969e87afd2412be26dcd1bf2327345a76f718c40bddd5691f6123d28a2
+5ca0e85ccae777ee3e0ffcf3588bc7fe03229753f4e9e49331426ef7a28c1257
+7ae476e5512cfc5a1b8e43047ffd4e9d04b0e5d4ba80db5e1c0f3c99f655ebfe
+904f2ba6d5a4d7d1987170f87d21b6d8c2cb32dc17bb2a3576e168ea2fd6dbb9
+90a17fd47fe1042cd86ae32fba8d9a5ccdef6162578d9c384fe534112700fb64
+92e0ef107b8f1091b57d552075417d246cb2ece5abef48c85da58d63c4bb7bbd
+99d8cac47b4375cc521d625fdbb3ef80dd735fb0b698c79b5d43dac1fb974820
+9a8e9d587b570d4074f1c8317b163aa8d0c566efd88f294d9d85bc7776352a28
+9b37d451a5ff56a337a5398713326e98b07f70c672e3a1fd642dfc68a016d97b
+a07b4c8cb8c9703ea2a93e02f8e37c18b2c1ded8a01c35061abc8aafd6749636
+a50d9954c0a50e5804065a8165b18571048160200249766bfa2f75d03c8cb6d0
+f004643fe2538eae4051661e0a567498d46c81c934bf0e0a8ea2ed454e39cc41
+848b00a1917641c94c516f7df6f76cd15430067227fdcb8dbefb75645c8f2259
+64e12790ce9c2034a88f5ab07bbce5ff7f44a0709e06b908a52df239b0ab8cdb
+a976f0d51770b827dc18a34203d5553d09c95834183e8a614b648ce5f8963e01
+49802358d111c1e28a9919f50cc3e42f146381ec27bf3135c32035866ff3f377
+
+# =====================================================================
+# C. iis2bleed (CVE-2026-145705, HTTP.sys): no public IOCs (no in-the-wild
+#    exploitation reported as of 2026-12-10). The script detects the
+#    behaviour instead: 8.3 short-name 404s followed by 206 to the same client.
+# =====================================================================

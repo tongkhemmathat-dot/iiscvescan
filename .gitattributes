@@ -1,0 +1,7 @@
+# Windows tooling: keep CRLF so .cmd/.ps1 run correctly after checkout on any OS
+* text=auto
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.txt text eol=crlf
+*.md  text eol=lf
