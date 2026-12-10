@@ -1,7 +1,7 @@
 ﻿=====================================================================
  IR Triage Script - สคริปต์ตรวจสอบเครื่อง Windows ที่สงสัยว่าถูกเจาะระบบ
  Invoke-IRTriage.ps1 + run_triage.cmd / run_triage_nemesiis.cmd (+ ioc.txt ถ้ามี)
- https://github.com/tongkhemmathat-dot/iiscvescan
+ https://github.com/tongkhemmathat-dot/iiscvescan  (เวอร์ชัน 1.0.1)
 =====================================================================
 
 1. ใช้ทำอะไร
@@ -59,6 +59,13 @@
 
 3. วิธีใช้
 ---------------------------------------------------------------------
+ดาวน์โหลดแพ็กเกจพร้อมใช้ (zip) ได้ที่
+  https://github.com/tongkhemmathat-dot/iiscvescan/releases/latest
+  - ตรวจไฟล์: Get-FileHash .\iiscvescan-v*.zip -Algorithm SHA256
+    แล้วเทียบกับค่า SHA-256 ในหน้า Release
+  - ถ้า Windows บล็อกไฟล์ที่ดาวน์โหลดมา: Unblock-File .\iiscvescan-v*.zip
+    แล้วค่อยแตกไฟล์
+
 วิธีที่ 1 (ง่ายที่สุด แนะนำ)
   1) คัดลอกไฟล์ทั้งหมดไปไว้ในโฟลเดอร์เดียวกันบนเครื่องที่จะตรวจ เช่น C:\IR\
         - Invoke-IRTriage.ps1
@@ -207,6 +214,11 @@ ioc.txt ที่แนบมา คือ IOC สาธารณะของ Ne
 
 8. ถ้ามีปัญหา
 ---------------------------------------------------------------------
+- ขึ้นหน้าต่าง SmartScreen / "Windows protected your PC" ตอนเปิด .cmd
+    -> เลือก More info -> Run anyway หรือสั่ง Unblock-File กับ zip ก่อนแตกไฟล์
+- ไม่แน่ใจว่าใช้สคริปต์เวอร์ชันไหน
+    -> ดูบรรทัดแรกบนหน้าจอ (IR triage v...) หรือบรรทัด Script ใน hostinfo.txt
+       ถ้าไม่มีหมายเลขเวอร์ชัน = เวอร์ชันก่อน 1.0.1 ให้ดาวน์โหลดตัวล่าสุด
 - ขึ้น "Please run as Administrator"
     -> คลิกขวา run_triage.cmd แล้วเลือก Run as administrator
 - ขึ้นว่า running scripts is disabled

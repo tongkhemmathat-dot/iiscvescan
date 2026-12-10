@@ -32,6 +32,25 @@ language, with or without IIS / SQL Server. A 32-bit PowerShell relaunches itsel
 
 **[⬇ Ready-to-run zip on the Releases page](https://github.com/tongkhemmathat-dot/iiscvescan/releases/latest)**. Extract it and run; nothing to install.
 
+```
+iiscvescan/
+├─ Invoke-IRTriage.ps1        main script
+├─ run_triage.cmd             launcher: last 3 days
+├─ run_triage_nemesiis.cmd    launcher: from 2026-12-07 00:00 UTC
+├─ ioc.txt                    public NemesIIS IOCs (edit / delete as needed)
+├─ README.txt                 detailed guide (Thai)
+├─ README.md / README.en.md   short guide (Thai / English)
+└─ AI_ANALYSIS_GUIDE.md       guide for AI-assisted analysis
+```
+
+Verify the download against the SHA-256 shown on the release page, and unblock it if Windows SmartScreen
+complains about the `.cmd` files:
+
+```powershell
+Get-FileHash .\iiscvescan-v*.zip -Algorithm SHA256
+Unblock-File .\iiscvescan-v*.zip
+```
+
 ## Quick start
 
 1. Extract the zip, or copy `Invoke-IRTriage.ps1`, `run_triage.cmd`, `run_triage_nemesiis.cmd` and (optional) `ioc.txt` into one folder on the host.
@@ -89,6 +108,13 @@ Edit or delete the file for other cases. The generic detection rules work withou
 - Collect memory/disk images first if you need them. Running the script updates some file access times.
 - If `Compiled payload` is reported, preserve the files in `Temporary ASP.NET Files` before cleaning up.
 - Patch tables in the script come from public December 2026 reporting. Confirm them against Microsoft's advisories.
+
+## Changelog
+
+| Version | Changes |
+|---|---|
+| v1.0.1 | Script prints its version (console, `hostinfo.txt`, `debug.log`). READMEs add download, SHA-256 check and Unblock-File notes. |
+| v1.0.0 | First release: dropped files / persistence / data-theft checks, NemesIIS + iis2bleed patch status, IIS log rules, IIS log collection. |
 
 ## References
 

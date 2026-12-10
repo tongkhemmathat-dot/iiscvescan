@@ -48,6 +48,7 @@ param(
 )
 
 # ----------------------------------------------------------------- bootstrap
+$ScriptVersion = '1.0.1'   # https://github.com/tongkhemmathat-dot/iiscvescan
 # accept comma-separated lists (needed when called with -File)
 $IocIp     = @($IocIp     | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $IocString = @($IocString | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
@@ -286,13 +287,13 @@ $PruneRx      = '(?i)^[A-Z]:\\(ProgramData\\Microsoft\\Windows\\Containers|Progr
 $VendorRx     = '(?i)\\(CrowdStrike|Sangfor|SF\\EDR|Sophos|Trend Micro|Symantec|McAfee|Kaspersky Lab|ESET|SentinelOne|Cylance|CarbonBlack|Carbon Black|Cybereason|Palo Alto Networks\\Traps|Bitdefender|Trellix|FireEye)\\|\\(!!!|\uFF70{3})[A-Za-z0-9]{6,}(\\|$)'
 $NoiseRx      = '(?i)\\(Windows Defender\\(Definition Updates|Scans|Support|Platform)|Windows Defender Advanced Threat Protection|CrowdStrike|Microsoft\\Windows\\WER\\|Package Cache|Microsoft\\Edge\\|Google\\Chrome\\|INetCache|WinSxS|SoftwareDistribution|Microsoft\\Windows\\Caches|Start Menu|Microsoft\\Office\\|Mozilla\\|Microsoft\\Teams|OneDrive)\\?'
 
-Write-Host "IR triage on $env:COMPUTERNAME | PowerShell $PSv | since $($Since.ToString('yyyy-MM-dd HH:mm')) local ($SinceUtc UTC) | IOC: $($IocIp.Count) IP, $($IocString.Count) strings" -ForegroundColor Green
+Write-Host "IR triage v$ScriptVersion on $env:COMPUTERNAME | PowerShell $PSv | since $($Since.ToString('yyyy-MM-dd HH:mm')) local ($SinceUtc UTC) | IOC: $($IocIp.Count) IP, $($IocString.Count) strings" -ForegroundColor Green
 Write-Host "Output: $OutDir" -ForegroundColor Green
 $IsAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $IsAdmin) { Write-Warning 'Not running as Administrator: Security log, other users and protected folders will be missing. Re-run elevated.' }
 if ($DebugLog) {
   Write-Host 'Debug log ON -> debug.log' -ForegroundColor Green
-  Dbg "script: $SelfPath"
+  Dbg "script: $SelfPath version: $ScriptVersion"
   Dbg "params: SinceUtc=$SinceUtc (local $Since) Days=$Days IisLogDays=$IisLogDays MaxIisLogMB=$MaxIisLogMB OutDir=$OutDir AllDrives=$AllDrives SkipUserProfiles=$SkipUserProfiles MaxContentMB=$MaxContentMB"
   Dbg "IOC file: $(if ($IocFile) { $IocFile } else { '(none)' })"
   Dbg "IOC IP: $($IocIp -join ', ')"
@@ -322,6 +323,7 @@ $ips = @(Get-Wmi Win32_NetworkAdapterConfiguration 'IPEnabled=True' | ForEach-Ob
 $IsDC = ($cs.DomainRole -ge 4)
 $hf = @(Get-HotFix | Sort-Object { To-Date $_.InstalledOn } -Descending | Select-Object -First 15 HotFixID, Description, InstalledOn)
 @(
+  "Script      : Invoke-IRTriage.ps1 version: $ScriptVersion"
   "Host        : $env:COMPUTERNAME  (domain: $($cs.Domain), role: $($cs.DomainRole))"
   "OS          : $($os.Caption) $($os.Version) build $($os.BuildNumber) $($os.OSArchitecture)"
   "Last boot   : $(To-Date $os.LastBootUpTime)"
@@ -956,7 +958,7 @@ Save-Csv $sorted 'FINDINGS'
 $nH = @($Findings | Where-Object { $_.Severity -eq 'HIGH' }).Count
 $nM = @($Findings | Where-Object { $_.Severity -eq 'MEDIUM' }).Count
 $sum = @(
-  "IR triage - $env:COMPUTERNAME - $(Get-Date)"
+  "IR triage v$ScriptVersion - $env:COMPUTERNAME - $(Get-Date)"
   "Window: since $SinceUtc UTC ($Since local)   PowerShell $($PSVersionTable.PSVersion)   Admin: $IsAdmin"
   "HIGH: $nH   MEDIUM: $nM"
   ''

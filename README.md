@@ -38,6 +38,32 @@ Windows 7 / Server 2008 R2 ขึ้นไป จนถึง Windows 11 / Serve
 **[⬇ ดาวน์โหลดแพ็กเกจพร้อมใช้ (zip) จากหน้า Releases](https://github.com/tongkhemmathat-dot/iiscvescan/releases/latest)**
 แตกไฟล์แล้วรันได้ทันที ไม่ต้องติดตั้งอะไรเพิ่ม
 
+ภายใน zip
+
+```
+iiscvescan/
+├─ Invoke-IRTriage.ps1        สคริปต์หลัก
+├─ run_triage.cmd             ตัวเปิดใช้งาน: ตรวจย้อนหลัง 3 วัน
+├─ run_triage_nemesiis.cmd    ตัวเปิดใช้งาน: ตรวจตั้งแต่ 2026-12-07 00:00 UTC
+├─ ioc.txt                    IOC สาธารณะของ NemesIIS (แก้ไข/ลบได้)
+├─ README.txt                 คู่มือภาษาไทยแบบละเอียด
+├─ README.md / README.en.md   คู่มือย่อ ไทย / อังกฤษ
+└─ AI_ANALYSIS_GUIDE.md       คู่มือสำหรับให้ AI วิเคราะห์ผล
+```
+
+**ตรวจสอบไฟล์ที่ดาวน์โหลด** (แนะนำ): เทียบค่า SHA-256 กับค่าที่แสดงในหน้า Release
+
+```powershell
+Get-FileHash .\iiscvescan-v*.zip -Algorithm SHA256
+```
+
+**ถ้า Windows บล็อกไฟล์ที่ดาวน์โหลดมา** (ขึ้น SmartScreen หรือถามยืนยันตอนเปิด `.cmd`) ให้ปลดบล็อกก่อนแตกไฟล์
+หรือเลือก "More info → Run anyway"
+
+```powershell
+Unblock-File .\iiscvescan-v*.zip
+```
+
 ## วิธีใช้แบบเร็ว
 
 1. แตกไฟล์ zip หรือคัดลอก `Invoke-IRTriage.ps1`, `run_triage.cmd`, `run_triage_nemesiis.cmd` และ `ioc.txt` (ไม่บังคับ) ไปไว้ในโฟลเดอร์เดียวกันบนเครื่องที่จะตรวจ
@@ -103,6 +129,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Invoke-IRTriage.ps1 -Since
 - ถ้าพบ `Compiled payload` ให้คัดลอกไฟล์ใน `Temporary ASP.NET Files` เก็บเป็นหลักฐานก่อนลบ
 - **patch อย่างเดียวไม่พอ** ถ้าเครื่องเคยถูกโจมตีสำเร็จ ต้องเปลี่ยน machineKey / AutoGenKeys และ secret ใน web.config ด้วย
 - ตาราง build ของ patch ในสคริปต์อ้างอิงจากรายงานสาธารณะเดือน ธ.ค. 2026 ควรเทียบกับ advisory ของ Microsoft อีกครั้ง
+
+## ประวัติเวอร์ชัน
+
+| เวอร์ชัน | รายละเอียด |
+|---|---|
+| v1.0.1 | สคริปต์แสดงหมายเลขเวอร์ชัน (หน้าจอ, `hostinfo.txt`, `debug.log`), README เพิ่มส่วนดาวน์โหลด / ตรวจ SHA-256 / Unblock-File |
+| v1.0.0 | เวอร์ชันแรก: ตรวจการวางไฟล์ / persistence / การขโมยข้อมูล, สถานะ patch NemesIIS + iis2bleed, กฎตรวจ IIS log, คัดลอก IIS log |
+
+ดูเวอร์ชันของสคริปต์ที่ใช้รันได้จากบรรทัดแรกบนหน้าจอ หรือ `version:` ใน `hostinfo.txt`
+ถ้าผลลัพธ์ไม่มีหมายเลขเวอร์ชัน แสดงว่าเป็นเวอร์ชันก่อน v1.0.1
 
 ## แหล่งอ้างอิง
 
