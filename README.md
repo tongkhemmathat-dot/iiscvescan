@@ -1,40 +1,47 @@
-# iiscvescan – Windows / IIS compromise triage
+# iiscvescan – สคริปต์ตรวจสอบเครื่อง Windows / IIS ที่สงสัยว่าถูกเจาะ
 
-Read-only PowerShell triage for Windows hosts suspected of compromise, with focus on IIS web servers and the
-December 2026 IIS vulnerabilities:
+[English](README.en.md) | ภาษาไทย
 
-- **NemesIIS – CVE-2026-142748** (.NET Framework / ASP.NET pre-auth RCE, exploited in the wild)
-- **iis2bleed – CVE-2026-145705** (HTTP.sys memory disclosure over HTTP/2 / HTTP/3)
+สคริปต์ PowerShell แบบ**อ่านอย่างเดียว** สำหรับตรวจเครื่อง Windows ที่สงสัยว่าถูกโจมตี
+โดยเน้นเว็บเซิร์ฟเวอร์ IIS และช่องโหว่ IIS ที่ประกาศเมื่อเดือนธันวาคม 2026:
 
-It answers two questions:
+- **NemesIIS – CVE-2026-142748**: .NET Framework / ASP.NET รันโค้ดจากระยะไกลได้โดยไม่ต้องยืนยันตัวตน (มีการโจมตีจริงแล้ว)
+- **iis2bleed – CVE-2026-145705**: HTTP.sys รั่วข้อมูลในหน่วยความจำผ่าน HTTP/2 / HTTP/3
 
-1. **Were files dropped or persistence planted?** Webshells, compiled exploit payloads in `Temporary ASP.NET Files`,
-   new executables/scripts in drop folders, scheduled tasks, services, Run keys, WMI, IIS native modules, accounts,
-   Defender exclusions, known NemesIIS campaign artefacts.
-2. **Are there signs of data theft or credential exposure?** Staged archives/DB backups/dumps, exfil and
-   remote-access tools, outbound connections, BITS transfers, credential dumping, SQL Server backups/config changes,
-   explicit machineKeys, passwords in account descriptions.
+สคริปต์ช่วยตอบ 2 คำถาม
 
-It also checks the **patch / exposure status** for both CVEs, scans IIS logs for generic web-attack patterns
-(NemesIIS, command execution, Log4Shell, ProxyShell, Telerik, webshell names, SQLi, traversal) and the iis2bleed request
-pattern, and **copies the raw IIS / HTTPERR logs** of the window for offline analysis.
+1. **มีการวางไฟล์ / ฝัง backdoor ไว้ไหม**
+   ตรวจ webshell, payload ที่ ASP.NET คอมไพล์ไว้ใน `Temporary ASP.NET Files`, ไฟล์ exe/script ใหม่ในโฟลเดอร์เสี่ยง,
+   Scheduled Task, Service, Run key, WMI, IIS native module, บัญชีผู้ใช้, Defender exclusion
+   และ artefact ที่รู้จักของแคมเปญ NemesIIS
+2. **มีร่องรอยการขโมยข้อมูลหรือรหัสผ่านรั่วไหม**
+   ตรวจไฟล์ archive / DB backup / dump ที่สร้างขึ้นใหม่, เครื่องมือส่งข้อมูลหรือควบคุมเครื่องระยะไกล, การเชื่อมต่อออกภายนอก,
+   BITS, การ dump รหัสผ่าน, การ backup / เปลี่ยน config ของ SQL Server, machineKey ใน web.config
+   และรหัสผ่านที่เขียนไว้ใน Description ของบัญชี
 
-The script changes nothing on the host. It only writes its output folder and a zip.
+นอกจากนี้สคริปต์จะ
 
-## Compatibility
+- **ตรวจสถานะ patch** ของทั้ง 2 CVE: เวอร์ชัน `System.Web.dll`, ต้อง restart ไหม, build ของ OS / HTTP.sys, สถานะ HTTP/2 / HTTP/3
+- **ตรวจ IIS log** หารูปแบบการโจมตีทั่วไป: NemesIIS, การสั่งรันคำสั่งผ่าน webshell, Log4Shell, ProxyShell, Telerik, ชื่อ webshell, SQLi, path traversal และรูปแบบ iis2bleed (404 ของชื่อไฟล์แบบ 8.3 แล้วตามด้วย 206)
+  request อันตรายที่ได้ผลตอบกลับ **2xx** = มีแนวโน้มว่าโจมตีสำเร็จ (HIGH)
+- **คัดลอก IIS / HTTPERR log ดิบ** ในช่วงเวลาที่ตรวจเก็บไว้ พร้อม SHA256 ใช้วิเคราะห์ต่อแบบ offline ได้
 
-Windows 7 / Server 2008 R2 through Windows 11 / Server 2025, Windows PowerShell 2.0–5.1 and PowerShell 7, any OS
-language, with or without IIS / SQL Server. A 32-bit PowerShell relaunches itself as 64-bit.
+> สคริปต์ไม่ลบ ไม่แก้ไข และไม่ติดตั้งอะไรในเครื่อง สิ่งเดียวที่เขียนคือโฟลเดอร์ผลลัพธ์และไฟล์ zip
 
-## Quick start
+## รองรับ
 
-1. Copy `Invoke-IRTriage.ps1`, `run_triage.cmd`, `run_triage_nemesiis.cmd` and (optional) `ioc.txt` into one folder on the host.
-2. Right-click a launcher → **Run as administrator**:
-   - `run_triage.cmd`: last 3 days
-   - `run_triage_nemesiis.cmd`: from 2026-12-07 00:00 UTC (covers the first NemesIIS / iis2bleed exploitation)
-3. Collect `C:\IR_Triage_<HOST>_<yyyyMMdd_HHmmss>.zip`.
+Windows 7 / Server 2008 R2 ขึ้นไป จนถึง Windows 11 / Server 2025 ใช้ได้กับ PowerShell 2.0–5.1 และ PowerShell 7 ทุกภาษาของ Windows
+ทั้งเครื่องที่มีและไม่มี IIS / SQL Server ถ้าเปิดด้วย PowerShell 32 บิต สคริปต์จะสลับไปใช้ 64 บิตให้เอง
 
-Or run it directly from an elevated prompt:
+## วิธีใช้แบบเร็ว
+
+1. คัดลอก `Invoke-IRTriage.ps1`, `run_triage.cmd`, `run_triage_nemesiis.cmd` และ `ioc.txt` (ไม่บังคับ) ไปไว้ในโฟลเดอร์เดียวกันบนเครื่องที่จะตรวจ
+2. คลิกขวาที่ตัวเปิดใช้งาน แล้วเลือก **Run as administrator**
+   - `run_triage.cmd`: ตรวจย้อนหลัง 3 วัน
+   - `run_triage_nemesiis.cmd`: ตรวจตั้งแต่ 2026-12-07 00:00 UTC ให้ครอบคลุมการโจมตี NemesIIS / iis2bleed ครั้งแรก
+3. รอจนขึ้น `Done` แล้วนำไฟล์ `C:\IR_Triage_<ชื่อเครื่อง>_<วันเวลา>.zip` ไปวิเคราะห์
+
+หรือสั่งเองจาก PowerShell ที่เปิดแบบ Administrator
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Invoke-IRTriage.ps1 -DebugLog
@@ -42,49 +49,57 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Invoke-IRTriage.ps1 -Days 
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Invoke-IRTriage.ps1 -SinceUtc "2026-12-07 00:00" -IisLogDays 5
 ```
 
-## Main options
+## ตัวเลือกหลัก
 
-| Option | Default | Meaning |
+| ตัวเลือก | ค่าเริ่มต้น | ความหมาย |
 |---|---|---|
-| `-Days N` | 3 | Window = last N days (ignored when `-SinceUtc` is given) |
-| `-SinceUtc "yyyy-MM-dd HH:mm"` | – | Window start in UTC |
-| `-IisLogDays N` | window | Days of raw IIS/HTTPERR logs to copy (`0` = none) |
-| `-MaxIisLogMB N` | 2048 | Size cap for copied logs (newest first) |
-| `-IisLogDir <dir>` | – | Extra IIS log folders |
-| `-IocFile <file>` | `ioc.txt` beside the script | IOC list: IPv4 = IP IOC, 64-hex = SHA-256, other = string/file name, `#` = comment |
-| `-IocIp`, `-IocString` | – | Extra IOCs (comma-separated) |
-| `-AllDrives` | off | Scan every fixed drive for new/changed files (slow) |
-| `-OutDir <dir>` | `C:\IR_Triage_<host>_<time>` | Output folder |
-| `-DebugLog` | off (on in launchers) | Write `debug.log` (timings, counts, skip/flag decisions) |
+| `-Days N` | 3 | ตรวจย้อนหลัง N วัน (ไม่ใช้ถ้าระบุ `-SinceUtc`) |
+| `-SinceUtc "yyyy-MM-dd HH:mm"` | – | เวลาเริ่มต้นแบบ UTC (เวลาไทย = UTC+7) |
+| `-IisLogDays N` | เท่าช่วงที่ตรวจ | จำนวนวันของ IIS/HTTPERR log ที่คัดลอก (`0` = ไม่คัดลอก) |
+| `-MaxIisLogMB N` | 2048 | ขนาดสูงสุดของ log ที่คัดลอก (เก็บไฟล์ใหม่สุดก่อน) |
+| `-IisLogDir <โฟลเดอร์>` | – | โฟลเดอร์ IIS log เพิ่มเติม (กรณีย้าย log ไปที่อื่น) |
+| `-IocFile <ไฟล์>` | `ioc.txt` ข้างสคริปต์ | รายการ IOC: IPv4 = IP, 64 hex = SHA-256, ค่าอื่น = ข้อความ/ชื่อไฟล์, `#` = หมายเหตุ |
+| `-IocIp`, `-IocString` | – | เพิ่ม IOC จากบรรทัดคำสั่ง (คั่นด้วย comma) |
+| `-AllDrives` | ปิด | สแกนไฟล์ใหม่ในทุกไดรฟ์ (ช้า) |
+| `-OutDir <โฟลเดอร์>` | `C:\IR_Triage_<host>_<time>` | ที่เก็บผลลัพธ์ |
+| `-DebugLog` | ปิด (ตัวเปิดใช้งานเปิดให้) | เขียน `debug.log` ไว้ปรับแต่งกฎ |
 
-## Output
+## การอ่านผล
 
-Start with `summary.txt` / `FINDINGS.csv` (HIGH / MEDIUM). Other files: `hostinfo.txt` (incl. vulnerability status),
-`iis_exploit_lines.csv`, `iis_logs\` + `iis_logs_manifest.csv`, `temp_aspnet_files.csv`, `webroot_scripts.csv`,
-`files_new_or_modified.csv`, persistence CSVs, `processes.csv`, `tcp_connections.csv`, `eventlog_timeline.csv`, `evtx\`,
-`debug.log`, `errors.log`, `timings.csv`. See [README.txt](README.txt) (Thai) and
-[AI_ANALYSIS_GUIDE.md](AI_ANALYSIS_GUIDE.md) for the full description.
+เปิด **`summary.txt`** หรือ **`FINDINGS.csv`** ก่อน
+- **HIGH** ต้องตรวจทันที เช่น webshell, payload ที่คอมไพล์ไว้, request โจมตีที่ได้ 2xx, ไฟล์ตรงกับ IOC, persistence ใหม่, การเชื่อมต่อไป C2, ยังไม่ได้ patch
+- **MEDIUM** ควรตรวจว่าเป็นของปกติหรือไม่
 
-To have an AI assistant analyse a result, give it `AI_ANALYSIS_GUIDE.md` together with the output zip.
+ไฟล์สำคัญอื่นๆ
+- `hostinfo.txt`: ข้อมูลเครื่องและสถานะ patch
+- `iis_exploit_lines.csv`, `iis_logs\` + `iis_logs_manifest.csv`: ผลตรวจ IIS log และ log ดิบที่คัดลอกมา
+- `temp_aspnet_files.csv`, `webroot_scripts.csv`, `files_new_or_modified.csv`: ไฟล์ที่ถูกคอมไพล์ / อยู่ใน web root / สร้างหรือแก้ไขใหม่
+- CSV ของ persistence, `processes.csv`, `tcp_connections.csv`, `eventlog_timeline.csv`, `evtx\`
+- `debug.log`, `errors.log`, `timings.csv`: สำหรับ debug และปรับกฎ
 
-## IOCs
+รายละเอียดทั้งหมดอยู่ใน [README.txt](README.txt)
 
-`ioc.txt` ships with public NemesIIS IOCs (Huntress, Field Effect, Recon InfoSec, ThreatDefence; Dec 2026) and IPs
-observed in an investigated intrusion. Most are rented hosting that rotates quickly: treat hits as leads.
-Edit or delete the file for other cases. The generic detection rules work without it.
+ถ้าต้องการให้ AI ช่วยวิเคราะห์ ให้แนบ [AI_ANALYSIS_GUIDE.md](AI_ANALYSIS_GUIDE.md) ไปพร้อมกับ zip ผลลัพธ์
 
-## Cautions
+## IOC
 
-- Run as Administrator, or Security log, Prefetch, BAM and other users' data will be missing.
-- EDR/AV may flag the script because it contains detection strings (e.g. `DownloadFile`, `mimikatz`). Tell your SOC first.
-- No HIGH findings does **not** prove a host is clean. IIS logs omit POST bodies, and many hosts lack process auditing.
-  Correlate with EDR telemetry and firewall/proxy logs.
-- The output (including copied IIS logs) contains internal and user data. Handle it as confidential incident data.
-- Collect memory/disk images first if you need them. Running the script updates some file access times.
-- If `Compiled payload` is reported, preserve the files in `Temporary ASP.NET Files` before cleaning up.
-- Patch tables in the script come from public December 2026 reporting. Confirm them against Microsoft's advisories.
+`ioc.txt` มี IOC สาธารณะของ NemesIIS จาก Huntress, Field Effect, Recon InfoSec และ ThreatDefence (ธ.ค. 2026)
+และ IP ที่พบจากการสอบสวนเหตุการณ์จริง ส่วนใหญ่เป็น hosting เช่าที่เปลี่ยนบ่อย **ให้ใช้เป็นเบาะแส ไม่ใช่ข้อพิสูจน์**
+แก้ไขหรือลบไฟล์นี้ได้ตามกรณี กฎตรวจจับทั่วไปทำงานได้แม้ไม่มีไฟล์นี้
 
-## References
+## ข้อควรระวัง
+
+- ต้องรันแบบ **Administrator** ไม่อย่างนั้นจะอ่าน Security log, Prefetch, BAM และข้อมูลของผู้ใช้อื่นไม่ได้
+- EDR / Antivirus อาจแจ้งเตือนสคริปต์ เพราะในตัวมีคำค้น เช่น `DownloadFile`, `mimikatz` ควรแจ้งทีม SOC ก่อนรัน
+- ถ้าไม่พบ HIGH **ไม่ได้แปลว่าเครื่องปลอดภัย** เพราะ IIS log ไม่เก็บเนื้อหา POST และหลายเครื่องไม่ได้เปิด audit การสร้าง process
+  ควรดู EDR และ firewall / proxy log ประกอบ
+- ผลลัพธ์ รวมถึง IIS log ที่คัดลอกมา มีข้อมูลภายในและข้อมูลผู้ใช้ ให้เก็บเป็นข้อมูลลับของเหตุการณ์ **และห้าม commit ขึ้น repo นี้**
+- ถ้าต้องเก็บ memory / disk image ให้เก็บก่อนรันสคริปต์ เพราะการรันจะเปลี่ยนเวลาเข้าถึงไฟล์ (LastAccessTime) บางส่วน
+- ถ้าพบ `Compiled payload` ให้คัดลอกไฟล์ใน `Temporary ASP.NET Files` เก็บเป็นหลักฐานก่อนลบ
+- **patch อย่างเดียวไม่พอ** ถ้าเครื่องเคยถูกโจมตีสำเร็จ ต้องเปลี่ยน machineKey / AutoGenKeys และ secret ใน web.config ด้วย
+- ตาราง build ของ patch ในสคริปต์อ้างอิงจากรายงานสาธารณะเดือน ธ.ค. 2026 ควรเทียบกับ advisory ของ Microsoft อีกครั้ง
+
+## แหล่งอ้างอิง
 
 - Huntress – NemesIIS exploitation: https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
 - Field Effect – Mass exploitation of NemesIIS: https://fieldeffect.com/blog/mass-exploitation-nemesiis-cve-2026-142748

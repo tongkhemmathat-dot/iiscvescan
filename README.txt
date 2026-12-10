@@ -1,6 +1,7 @@
 ﻿=====================================================================
  IR Triage Script - สคริปต์ตรวจสอบเครื่อง Windows ที่สงสัยว่าถูกเจาะระบบ
- Invoke-IRTriage.ps1 + run_triage.cmd (+ ioc.txt ถ้ามี)
+ Invoke-IRTriage.ps1 + run_triage.cmd / run_triage_nemesiis.cmd (+ ioc.txt ถ้ามี)
+ https://github.com/tongkhemmathat-dot/iiscvescan
 =====================================================================
 
 1. ใช้ทำอะไร
@@ -13,7 +14,10 @@
       - ไฟล์ exe/dll/bat/ps1 ใหม่ในโฟลเดอร์ที่ผู้โจมตีนิยมใช้
         (ProgramData, Temp, Users\Public ฯลฯ)
       - Scheduled Task, Service, Run key, WMI subscription, IIS module,
-        บัญชีผู้ใช้ ที่ถูกสร้างหรือแก้ไข
+        บัญชีผู้ใช้, Defender exclusion ที่ถูกสร้างหรือแก้ไข
+      - artefact ที่รู้จักของแคมเปญ NemesIIS (o_xxxxxx.txt, KB*.tmp, gp.exe,
+        _vti_*.aspx, ProgramData\netsvc, miner netsrv.exe / nm-helper.exe,
+        task WinComponent / WinWatchdog ฯลฯ) แม้จะสร้างไว้นอกช่วงเวลาที่ตรวจ
 
   (2) มีร่องรอยการขโมยข้อมูลหรือไม่
       - ไฟล์ zip/rar/7z/bak/sql/dmp ที่ถูกสร้างขึ้นใหม่ (เตรียมส่งออก)
@@ -22,15 +26,22 @@
       - การเชื่อมต่อออกไปยัง IP ใน IOC, การดาวน์โหลด/อัปโหลดผ่าน BITS
       - การ dump รหัสผ่าน (lsass, SAM)
       - การ backup ฐานข้อมูล / การเปิด xp_cmdshell ใน SQL Server
+      - machineKey ที่ระบุไว้ใน web.config และรหัสผ่านที่เขียนไว้ใน Description
+        ของบัญชี (ข้อมูลที่ผู้โจมตีขโมยไปใช้ต่อได้)
 
   และตรวจ IIS log หารูปแบบการโจมตีทั่วไป (ไม่ต้องมี IOC ก็ใช้ได้)
-      - ASP.NET path-compilation injection (NemesIIS)
+      - ASP.NET path-compilation injection (NemesIIS) และ PoC/scanner สาธารณะ
       - การสั่งรันคำสั่ง / ใช้ webshell (cmd /c, powershell, whoami ...)
       - Log4Shell, ProxyShell/ProxyLogon, Telerik upload, ชื่อ webshell ที่รู้จัก
       - SQL injection, path traversal, การหาไฟล์สำคัญ (web.config, .env ...)
+      - รูปแบบ iis2bleed: 404 ของชื่อไฟล์แบบ 8.3 (เช่น WEB~1.CON) แล้วตามด้วย 206
       ถ้า request ที่เป็นอันตรายได้ผลตอบกลับ 2xx = มีแนวโน้มว่าโจมตีสำเร็จ (HIGH)
 
-  พร้อมเก็บ IIS log ดิบย้อนหลัง 3 วัน (ทุก site + HTTPERR) ไว้ใน iis_logs\
+  ตรวจสถานะ patch ของ NemesIIS (CVE-2026-142748) และ iis2bleed (CVE-2026-145705)
+      - เวอร์ชัน System.Web.dll เทียบกับเวอร์ชันที่แก้แล้ว / ต้อง restart หรือไม่
+      - build ของ OS / HTTP.sys เทียบกับที่แก้แล้ว, HTTP/2 / HTTP/3 เปิดอยู่หรือไม่
+
+  พร้อมเก็บ IIS log ดิบตามช่วงเวลาที่ตรวจ (ค่าเริ่มต้น 3 วัน, ทุก site + HTTPERR) ไว้ใน iis_logs\
 
 *** สคริปต์อ่านอย่างเดียว ไม่ลบ ไม่แก้ไข ไม่ติดตั้งอะไรในเครื่อง ***
     สิ่งเดียวที่เขียนคือโฟลเดอร์ผลลัพธ์
@@ -156,7 +167,9 @@ ioc.txt ที่แนบมา คือ IOC สาธารณะของ Ne
   failed_logons.csv          การ login ล้มเหลว
   sql_errorlog_hits.csv      การ backup ฐานข้อมูล / การเปลี่ยน config ของ SQL
   evtx\                      สำเนา Windows Event Log ดิบ
-  hostinfo.txt               ข้อมูลเครื่อง และ hotfix ล่าสุด
+  hostinfo.txt               ข้อมูลเครื่อง, hotfix ล่าสุด และสถานะ patch / การเปิดรับ
+                             ช่องโหว่ (หัวข้อ Vulnerability / exposure status)
+  defender_exclusions.csv    รายการ exclusion ของ Microsoft Defender
   auditpol.txt               นโยบาย audit (บอกว่าเครื่องเก็บ event อะไรได้บ้าง)
   pshistory_*.txt            ประวัติคำสั่ง PowerShell ของผู้ใช้แต่ละคน
 
@@ -186,6 +199,8 @@ ioc.txt ที่แนบมา คือ IOC สาธารณะของ Ne
   หรือใช้ -OutDir ไปไดรฟ์อื่น / ปรับ -MaxIisLogMB
 - อย่ารันบนเครื่องที่กำลังเก็บหลักฐาน (memory/disk image) อยู่
   ให้เก็บหลักฐานเสร็จก่อน แล้วค่อยรันสคริปต์
+- patch อย่างเดียวไม่พอ ถ้าเครื่องเคยถูกโจมตีสำเร็จ ต้องเปลี่ยน machineKey / AutoGenKeys
+  และ secret ใน web.config ด้วย (ผู้โจมตีขโมยคีย์ไปปลอม ViewState ต่อได้)
 - ห้ามลบไฟล์ใน Temporary ASP.NET Files ถ้าสคริปต์แจ้ง "Compiled payload"
   ให้คัดลอกเก็บเป็นหลักฐานก่อน
 
