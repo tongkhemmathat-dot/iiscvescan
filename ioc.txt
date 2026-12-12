@@ -141,7 +141,7 @@ a976f0d51770b827dc18a34203d5553d09c95834183e8a614b648ce5f8963e01
 # =====================================================================
 
 # =====================================================================
-# D. Observed in investigated NemesIIS intrusions (2026-12-09..12, 5 hosts)
+# D. Observed in investigated NemesIIS intrusions (2026-12-09..12, 6 hosts)
 #    From IIS logs, decoded PowerShell 400/4104 and Temporary ASP.NET Files.
 #    Only IPs whose exploit requests SUCCEEDED (200, or 500 with a matching
 #    side effect) are listed. The ~50 attempt-only IPs (mostly cloud
@@ -164,6 +164,17 @@ a976f0d51770b827dc18a34203d5553d09c95834183e8a614b648ce5f8963e01
 171.218.196.133
 2.24.107.137
 23.234.113.65
+# --- exploit sources with confirmed code execution (6th host, IIS log only) ---
+# 192.3.255.47 stole machineKey and read webroot files; 38.60.233.19 and 46.183.27.232 ran cmd and read %TEMP%\o,e
+192.3.255.47
+38.60.233.19
+46.183.27.232
+103.9.77.110
+101.99.91.109
+37.187.159.65
+165.22.54.169
+34.170.196.191
+107.189.10.95
 # --- file names / strings ---
 credscan6.ps1
 ARTEX-P5
