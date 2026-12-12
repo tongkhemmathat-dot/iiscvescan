@@ -139,3 +139,45 @@ a976f0d51770b827dc18a34203d5553d09c95834183e8a614b648ce5f8963e01
 #    exploitation reported as of 2026-12-10). The script detects the
 #    behaviour instead: 8.3 short-name 404s followed by 206 to the same client.
 # =====================================================================
+
+# =====================================================================
+# D. Observed in investigated NemesIIS intrusions (2026-12-09..12, 5 hosts)
+#    From IIS logs, decoded PowerShell 400/4104 and Temporary ASP.NET Files.
+#    Only IPs whose exploit requests SUCCEEDED (200, or 500 with a matching
+#    side effect) are listed. The ~50 attempt-only IPs (mostly cloud
+#    scanners answered 404/400) are left out to avoid noise.
+# =====================================================================
+# --- payload / miner host (HTA, p.ps1 :9099, w.exe + XMRig pool :8080) ---
+2.57.122.129
+# --- exploit sources with confirmed code execution ---
+179.43.140.215
+64.81.73.230
+203.147.139.198
+162.35.18.5
+167.99.37.97
+64.225.79.214
+107.172.10.154
+185.220.71.125
+172.245.89.35
+43.243.192.91
+23.234.91.211
+171.218.196.133
+2.24.107.137
+23.234.113.65
+# --- file names / strings ---
+credscan6.ps1
+ARTEX-P5
+X-VulTriggered
+nemesiis-go
+c79858f5.aspx
+28f5cc3c.aspx
+gover=return
+89azZJMdq3H3HsYysd9CtRAx4kif8fT7153fpGAVPnRQDYxA55Sk7ukEZnGHAksLTPFjBAtnHoiWSCPaSHYurSeXNdwprMh
+# --- SHA-256 ---
+# C:\ProgramData\winsvc.exe (v8agent, unsigned, not detected by Defender)
+d1af65e1878064240d4c59f2700c60c689298ed45b919c7700074eed108da377
+# C:\Windows\Temp\inst.bat (XMRig installer / watchdog)
+05031e4866ba9d1afc9c44ab3634d0b41a61df74da20ffa6d890d515eeffdd58
+# compiled webshells App_Web_c79858f5.aspx.*.dll / App_Web_28f5cc3c.aspx.*.dll (CompileAssemblyFromSource)
+7ee8662cde36b90881bc1a42d0cf205d007a1ebc51aaf94f5a19cc611ee4b1fe
+094d8ee64a93f376e3f99b25dd43acb0be92ee98122562976eb5de331efb6a91
