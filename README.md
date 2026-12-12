@@ -65,6 +65,14 @@ Unblock-File .\iiscvescan-*.zip
 แตก `iiscvescan-v*.zip` บนเครื่องที่จะตรวจ แล้วคลิกขวาที่ `run_triage.cmd` หรือ `run_triage_nemesiis.cmd` แล้วเลือก **Run as administrator**
 ผลจะอยู่ที่ `C:\IR_Triage_<ชื่อเครื่อง>_<วันเวลา>.zip` ถ้าขึ้นข้อความ `ScriptContainedMaliciousContent` ให้เปลี่ยนไปใช้แบบ A
 
+## เครื่องมือเสริม (`tools/`)
+
+- **`Invoke-IRFacts.ps1`**: แปลง collection เป็นสรุปข้อเท็จจริงขนาดเล็ก (ถอดรหัส PowerShell, parse IIS log แบบอ่าน header, รายการ path ที่ถูกโจมตี) และมีตัวอย่าง Claude Code agent แบบ Haiku/Sonnet
+- **`Watch-NemesIIS.ps1`**: สแกนทุกเครื่องหรือเฝ้าระวังรายชั่วโมง ใช้ได้กับ Windows Server 2012 R2 ขึ้นไป
+- **`Dump-W3wp.ps1`**: dump memory ของ w3wp โดยไม่ต้องหยุดระบบ (ProcDump `-r`)
+
+รายละเอียดอยู่ใน [tools/README.md](tools/README.md)
+
 ## ตัวเลือกหลัก
 
 **Collect-IRData.ps1** (และ Invoke-IRTriage.ps1)
