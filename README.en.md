@@ -61,6 +61,14 @@ The analyzer contains detection signatures. Allow its folder on the analyst PC i
 Extract `iiscvescan-v*.zip` on the host and run `run_triage.cmd` or `run_triage_nemesiis.cmd` as administrator.
 Results: `C:\IR_Triage_<HOST>_<time>.zip`. If you get `ScriptContainedMaliciousContent`, use mode A.
 
+## Extra tools (`tools/`)
+
+- **`Invoke-IRFacts.ps1`**: turns a collection into a compact fact sheet (decoded PowerShell, header-aware IIS parsing, attacked-path list). Includes example Claude Code agents (Haiku extractor, Sonnet analyst).
+- **`Watch-NemesIIS.ps1`**: fleet scan or hourly watch for NemesIIS re-exploitation. Works on Windows Server 2012 R2 (PowerShell 4.0) and later.
+- **`Dump-W3wp.ps1`**: w3wp memory dump without downtime (ProcDump `-r`).
+
+See [tools/README.md](tools/README.md) (Thai).
+
 ## Main options
 
 Collector / Invoke-IRTriage: `-Days N` (3), `-SinceUtc "yyyy-MM-dd HH:mm"`, `-IisLogDays N`, `-MaxIisLogMB N` (2048),

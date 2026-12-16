@@ -1,136 +1,231 @@
-# iiscvescan – ตรวจสอบเครื่อง Windows / IIS ที่สงสัยว่าถูกเจาะ
+# iiscvescan – ตรวจเครื่อง Windows / IIS ที่สงสัยว่าถูกเจาะ
 
 [English](README.en.md) | ภาษาไทย
 
-ชุดเครื่องมือ PowerShell แบบ**อ่านอย่างเดียว** สำหรับตรวจเครื่อง Windows ที่สงสัยว่าถูกโจมตี
-เน้นเว็บเซิร์ฟเวอร์ IIS และช่องโหว่ IIS ที่ประกาศในเดือนธันวาคม 2026:
+เครื่องมือตรวจเซิร์ฟเวอร์ Windows / IIS ว่าถูกเจาะผ่านช่องโหว่ **NemesIIS (CVE-2026-142748)** หรือ **iis2bleed (CVE-2026-145705)** หรือไม่
+**ไม่ลบ ไม่แก้ไข และไม่ติดตั้งอะไรบนเครื่อง** สิ่งเดียวที่สร้างคือไฟล์ zip ผลลัพธ์
 
-- **NemesIIS – CVE-2026-142748**: .NET Framework / ASP.NET รันโค้ดจากระยะไกลได้โดยไม่ต้องยืนยันตัวตน (มีการโจมตีจริงแล้ว)
-- **iis2bleed – CVE-2026-145705**: HTTP.sys รั่วข้อมูลในหน่วยความจำผ่าน HTTP/2 / HTTP/3
+---
 
-ตอบ 2 คำถาม: **(1) มีการวางไฟล์ / ฝัง backdoor ไว้ไหม** และ **(2) มีร่องรอยการขโมยข้อมูลหรือรหัสผ่านรั่วไหม**
-พร้อมตรวจสถานะ patch ของทั้ง 2 CVE และหารูปแบบการโจมตีใน IIS log
+## วิธีใช้: 2 ขั้นตอน
 
-## มี 2 แบบให้เลือก
+| ขั้น | ทำที่เครื่องไหน | ทำอะไร | ใช้เวลา |
+|:---:|---|---|---|
+| **1** | **เครื่องที่สงสัย** (เซิร์ฟเวอร์ IIS) | ดับเบิลคลิก 1 ไฟล์ เพื่อเก็บข้อมูลเป็น zip | หลายนาที |
+| **2** | **เครื่องของเรา** (PC ผู้ตรวจ) | ลาก zip ไปวางบน 1 ไฟล์ เพื่ออ่านผล | หลายนาที |
 
-| แบบ | ใช้เมื่อ | ไฟล์ |
+ขั้นที่ 1 แค่**เก็บ**ข้อมูล ขั้นที่ 2 ถึงจะ**วิเคราะห์** แยกกันแบบนี้เพื่อให้ antivirus บนเซิร์ฟเวอร์ไม่บล็อกเครื่องมือ
+
+### ก่อนเริ่ม: ดาวน์โหลด 2 ไฟล์
+
+เข้า **[⬇ หน้า Releases](https://github.com/tongkhemmathat-dot/iiscvescan/releases/latest)** แล้วดาวน์โหลด
+
+| ไฟล์ | ใช้ที่ |
+|---|---|
+| 📦 `iiscvescan-collector-v*.zip` | ขั้นที่ 1 – เซิร์ฟเวอร์ที่สงสัย |
+| 📦 `iiscvescan-v*.zip` | ขั้นที่ 2 – เครื่องของเรา |
+
+---
+
+### ขั้นที่ 1 – เก็บข้อมูลบนเครื่องที่สงสัย
+
+> ต้อง login ด้วยบัญชีที่เป็น **Administrator** ของเครื่องนั้น
+
+1. คัดลอก `iiscvescan-collector-v*.zip` ไปไว้บนเซิร์ฟเวอร์
+2. คลิกขวาที่ zip → **Extract All...** → แตกไปที่ `C:\IR\`
+3. เปิดโฟลเดอร์ `C:\IR\` แล้ว**คลิกขวา**ที่ไฟล์ **`run_collect_nemesiis.cmd`** → เลือก **Run as administrator**
+4. ถ้า Windows ถามว่าอนุญาตไหม ให้กด **Yes**
+5. หน้าต่างสีดำจะขึ้นและแสดงความคืบหน้า **ไม่ต้องกดอะไร รอจนขึ้นข้อความสีเขียว**
+   ```
+   Done. Folder: C:\IR_Collect_SERVER01_20261216_100000
+   Zip: C:\IR_Collect_SERVER01_20261216_100000.zip  -> analyse with Analyze-IRData.ps1 on the analyst machine
+   ```
+6. กดปุ่มใดก็ได้เพื่อปิดหน้าต่าง
+7. คัดลอกไฟล์ **`C:\IR_Collect_<ชื่อเครื่อง>_<วันเวลา>.zip`** ออกมาที่เครื่องของเรา
+
+✅ **ขั้นที่ 1 เสร็จแล้ว** ไม่ต้องทำอะไรเพิ่มบนเซิร์ฟเวอร์
+
+> ⚠️ ไฟล์ zip มีข้อมูลภายใน เช่น config, รหัสเชื่อมต่อฐานข้อมูล, log และชื่อบัญชี
+> **ส่งผ่านช่องทางที่ปลอดภัยเท่านั้น** ห้ามส่งทางอีเมลหรือแชตทั่วไป และห้ามอัปโหลดขึ้นเว็บใดๆ
+
+---
+
+### ขั้นที่ 2 – อ่านผลบนเครื่องของเรา
+
+> ใช้ Windows 10/11 ได้ทันที ไม่ต้องเป็น Administrator
+
+1. คลิกขวาที่ `iiscvescan-v*.zip` → **Extract All...** → แตกไปที่ เช่น `C:\iiscvescan\`
+2. วาง zip จากขั้นที่ 1 ไว้ในโฟลเดอร์ เช่น `C:\cases\`
+3. **ลากไฟล์ `IR_Collect_*.zip` ไปวางทับไฟล์ `run_analyze.cmd`**
+4. รอจนหน้าต่างสีดำแสดงสรุป
+   ```
+   HIGH: 3   MEDIUM: 12
+   Results: C:\cases\IR_Collect_SERVER01_20261216_100000_analysis
+   ```
+5. เปิดโฟลเดอร์ `..._analysis` ที่อยู่ข้าง zip แล้วเปิดไฟล์ **`summary.txt`**
+
+### อ่านผลอย่างไร
+
+| ผลที่เห็น | แปลว่า | ทำอะไรต่อ |
 |---|---|---|
-| **A. 2 ขั้นตอน (แนะนำ)** | ใช้ได้ทุกกรณี โดยเฉพาะเมื่อ **antivirus / EDR บล็อกสคริปต์** (ข้อความ `ScriptContainedMaliciousContent`) | `Collect-IRData.ps1` (รันบนเครื่องเป้าหมาย) → `Analyze-IRData.ps1` (รันบนเครื่องผู้วิเคราะห์) |
-| B. ทำครบในขั้นตอนเดียว | เครื่องเป้าหมายอนุญาตให้รันสคริปต์ได้ | `Invoke-IRTriage.ps1` |
+| 🔴 **HIGH มากกว่า 0** | พบร่องรอยสำคัญ เช่น webshell, คำสั่งโจมตีที่สำเร็จ, โปรแกรมแปลกปลอม หรือยังไม่ได้ patch | **แจ้งทีม IR / SOC ทันที** และ**อย่าปิดหรือ restart เครื่อง** หลักฐานใน memory จะหายไป |
+| 🟠 **มีแต่ MEDIUM** | พบสิ่งที่ต้องดูว่าเป็นของปกติหรือไม่ | ส่ง `summary.txt` ให้ผู้ดูแลระบบช่วยตรวจ |
+| 🟢 **HIGH 0, MEDIUM 0** | ไม่พบร่องรอยในข้อมูลที่เก็บมา | ไม่ได้แปลว่าปลอดภัย 100% ควรดู log ของ EDR / firewall ประกอบ |
 
-**ทำไมต้องแบบ A:** สคริปต์ที่มีกฎตรวจจับจะมีคำค้นของ malware อยู่ในตัว (เช่น `mimikatz`, `DownloadString`) antivirus จึงมักบล็อกสคริปต์แบบนี้
-แบบ A จึงแยกเป็น 2 ส่วน ตัวเก็บข้อมูลที่รันบนเครื่องเป้าหมาย**ไม่มีกฎตรวจจับหรือคำค้นใดๆ** ทำหน้าที่เก็บข้อมูลดิบอย่างเดียว
-ส่วนกฎตรวจจับทั้งหมดไปรันบนเครื่องของผู้วิเคราะห์ ข้อดีเพิ่มเติมคือเครื่องที่ถูกเจาะได้รับผลกระทบน้อยที่สุด
-และปรับกฎแล้ววิเคราะห์ซ้ำได้โดยไม่ต้องกลับไปที่เครื่องเดิม
+ทุกกรณี: **ถ้าเครื่องยังไม่ได้ patch ให้ patch ทันที** แต่ถ้าเคยถูกเจาะสำเร็จ patch อย่างเดียวไม่พอ ต้องเปลี่ยนรหัสผ่านและคีย์ด้วย (ดูหัวข้อ [ข้อควรรู้ก่อนสรุปผล](#ข้อควรรู้ก่อนสรุปผล))
 
-> ทั้ง 2 แบบไม่ลบ ไม่แก้ไข และไม่ติดตั้งอะไรบนเครื่อง สิ่งเดียวที่เขียนคือโฟลเดอร์ผลลัพธ์และไฟล์ zip
+### เจอปัญหา?
 
-## ดาวน์โหลด
+| อาการ | วิธีแก้ |
+|---|---|
+| ขึ้น `Please right-click this file and choose "Run as administrator"` | ยังไม่ได้รันแบบ Administrator กลับไปทำข้อ 3 ของขั้นที่ 1 ใหม่ |
+| Windows ขึ้นหน้าจอสีฟ้า "Windows protected your PC" | กด **More info** → **Run anyway** หรือคลิกขวาที่ zip → Properties → ติ๊ก **Unblock** ก่อนแตกไฟล์ |
+| antivirus บน**เครื่องของเรา**บล็อก `Analyze-IRData.ps1` | เป็นเรื่องปกติ เพราะตัววิเคราะห์มีรายการคำค้นของ malware อยู่ในตัว ขอ IT ยกเว้นเฉพาะโฟลเดอร์ `C:\iiscvescan\` |
+| antivirus บน**เซิร์ฟเวอร์**บล็อก | **อย่าปิด antivirus** แจ้ง SOC ให้อนุญาตไฟล์โดยระบุ SHA-256 |
+| ไม่ได้ไฟล์ zip (ขึ้น `Zip not created`) | เครื่องเก่ามาก ให้คัดลอก**ทั้งโฟลเดอร์** `C:\IR_Collect_...` ออกมาแทน แล้วลากโฟลเดอร์วางบน `run_analyze.cmd` |
+| ไดรฟ์ C: เต็ม | ให้ผู้ดูแลรันด้วยคำสั่ง `run_collect_nemesiis.cmd -OutDir E:\IR` (เปลี่ยนเป็นไดรฟ์ที่มีที่ว่าง) |
+| ขึ้น `Not a Collect-IRData.ps1 output` | ลากไฟล์ผิด ต้องลากไฟล์ `IR_Collect_*.zip` เท่านั้น |
 
-**[⬇ หน้า Releases](https://github.com/tongkhemmathat-dot/iiscvescan/releases/latest)** มี 2 ไฟล์
+---
+---
 
-| ไฟล์ | สำหรับ | ภายใน |
-|---|---|---|
-| `iiscvescan-collector-v*.zip` | **เครื่องเป้าหมาย** (เล็ก ไม่มีกฎตรวจจับ) | `Collect-IRData.ps1`, `run_collect.cmd`, `run_collect_nemesiis.cmd`, `README_COLLECT.txt` |
-| `iiscvescan-v*.zip` | **เครื่องผู้วิเคราะห์** (ครบทุกไฟล์) | ไฟล์ทั้งหมดใน repo: ตัววิเคราะห์, `ioc.txt`, `Invoke-IRTriage.ps1`, คู่มือ |
+# สำหรับผู้ดูแลระบบและผู้วิเคราะห์
 
-ตรวจไฟล์ที่ดาวน์โหลดโดยเทียบ SHA-256 กับค่าในหน้า Release และปลดบล็อกถ้า Windows ขึ้น SmartScreen
+## ตรวจไฟล์ที่ดาวน์โหลด
+
+เทียบ SHA-256 กับค่าในหน้า Release
 
 ```powershell
 Get-FileHash .\iiscvescan-*.zip -Algorithm SHA256
 Unblock-File .\iiscvescan-*.zip
 ```
 
-## วิธีใช้แบบ A (2 ขั้นตอน)
+| ไฟล์ | ข้างใน |
+|---|---|
+| `iiscvescan-collector-v*.zip` | `Collect-IRData.ps1`, `run_collect.cmd`, `run_collect_nemesiis.cmd`, `README_COLLECT.txt` (**ไม่มี**กฎตรวจจับ) |
+| `iiscvescan-v*.zip` | ทุกไฟล์ใน repo: ตัววิเคราะห์, `ioc.txt`, `Invoke-IRTriage.ps1`, `tools\`, คู่มือ |
 
-**ขั้นที่ 1 – บนเครื่องที่จะตรวจ** (ต้องเป็น Administrator)
-1. แตกไฟล์ `iiscvescan-collector-v*.zip` ไปไว้บนเครื่อง เช่น `C:\IR\`
-2. คลิกขวาแล้วเลือก **Run as administrator**
-   - `run_collect.cmd`: เก็บข้อมูลย้อนหลัง 3 วัน
-   - `run_collect_nemesiis.cmd`: เก็บตั้งแต่ 2026-12-07 00:00 UTC ให้ครอบคลุมการโจมตี NemesIIS / iis2bleed ครั้งแรก
-3. นำไฟล์ `C:\IR_Collect_<ชื่อเครื่อง>_<วันเวลา>.zip` ออกมา
+## ตัวเลือกของการเก็บข้อมูล (`Collect-IRData.ps1`)
 
-**ขั้นที่ 2 – บนเครื่องผู้วิเคราะห์** (Windows + PowerShell 5.1 ขึ้นไป ไม่ต้องเป็น Administrator)
-1. แตกไฟล์ `iiscvescan-v*.zip`
-2. **ลาก zip จากขั้นที่ 1 มาวางบน `run_analyze.cmd`** หรือสั่งเอง
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File .\Analyze-IRData.ps1 -Path C:\cases\IR_Collect_HOST_20261210_120000.zip
-   ```
-3. เปิดผลที่ `<ชื่อ zip>_analysis\summary.txt` และ `FINDINGS.csv`
+| ไฟล์ | ช่วงเวลาที่เก็บ |
+|---|---|
+| `run_collect_nemesiis.cmd` | ตั้งแต่ 2026-12-07 00:00 UTC (หนึ่งวันก่อนประกาศช่องโหว่) **แนะนำสำหรับเคสนี้** |
+| `run_collect.cmd` | ย้อนหลัง 3 วัน |
 
-> ตัววิเคราะห์มีกฎตรวจจับอยู่ในตัว antivirus บนเครื่องผู้วิเคราะห์ก็อาจแจ้งเตือนได้เช่นกัน ให้อนุญาตเฉพาะโฟลเดอร์ของเครื่องมือบนเครื่องผู้วิเคราะห์
+ใส่ตัวเลือกต่อท้ายไฟล์ `.cmd` ได้ เช่น
 
-## วิธีใช้แบบ B (ขั้นตอนเดียว)
-
-แตก `iiscvescan-v*.zip` บนเครื่องที่จะตรวจ แล้วคลิกขวาที่ `run_triage.cmd` หรือ `run_triage_nemesiis.cmd` แล้วเลือก **Run as administrator**
-ผลจะอยู่ที่ `C:\IR_Triage_<ชื่อเครื่อง>_<วันเวลา>.zip` ถ้าขึ้นข้อความ `ScriptContainedMaliciousContent` ให้เปลี่ยนไปใช้แบบ A
-
-## ตัวเลือกหลัก
-
-**Collect-IRData.ps1** (และ Invoke-IRTriage.ps1)
+```powershell
+.\run_collect.cmd -SinceUtc "2026-12-07 00:00" -OutDir E:\IR
+.\run_collect_nemesiis.cmd -IisLogDir D:\IISLogs
+```
 
 | ตัวเลือก | ค่าเริ่มต้น | ความหมาย |
 |---|---|---|
-| `-Days N` | 3 | เก็บ / ตรวจย้อนหลัง N วัน (ไม่ใช้ถ้าระบุ `-SinceUtc`) |
+| `-Days N` | 3 | เก็บย้อนหลัง N วัน (ไม่ใช้ถ้าระบุ `-SinceUtc`) |
 | `-SinceUtc "yyyy-MM-dd HH:mm"` | – | เวลาเริ่มต้นแบบ UTC (เวลาไทย = UTC+7) |
-| `-IisLogDays N` | เท่าช่วงที่ตรวจ | จำนวนวันของ IIS/HTTPERR log ที่คัดลอก (`0` = ไม่คัดลอก) |
-| `-MaxIisLogMB N` | 2048 | ขนาดสูงสุดของ log ที่คัดลอก (เก็บไฟล์ใหม่สุดก่อน) |
+| `-IisLogDays N` | เท่าช่วงที่เก็บ | จำนวนวันของ IIS / HTTPERR log ที่คัดลอก (`0` = ไม่คัดลอก) |
+| `-MaxIisLogMB N` | 2048 | ขนาดรวมสูงสุดของ log ที่คัดลอก (เก็บไฟล์ใหม่สุดก่อน) |
 | `-IisLogDir <โฟลเดอร์>` | – | โฟลเดอร์ IIS log เพิ่มเติม |
-| `-AllDrives` | ปิด | ไล่ไฟล์ใหม่ในทุกไดรฟ์ (ช้า) |
-| `-NoWebContent` | ปิด | (เฉพาะ collector) ไม่คัดลอกไฟล์สคริปต์/config จาก web root เก็บแค่รายชื่อและ hash |
+| `-AllDrives` | ปิด | ไล่หาไฟล์ใหม่ในทุกไดรฟ์ (ช้า) |
+| `-SkipUserProfiles` | ปิด | ไม่ไล่ไฟล์ในโปรไฟล์ผู้ใช้ |
+| `-NoWebContent` | ปิด | ไม่คัดลอกสคริปต์ / config จาก web root (เก็บแค่รายชื่อและ hash) |
+| `-MaxCopyMB N` | 5 | ขนาดสูงสุดต่อไฟล์ที่คัดลอกจาก web root |
 | `-OutDir <โฟลเดอร์>` | `C:\IR_Collect_...` | ที่เก็บผลลัพธ์ |
 
-**Analyze-IRData.ps1**
+**ข้อมูลที่เก็บ:** ข้อมูลเครื่องและสถานะ patch, event log (.evtx), IIS / HTTPERR log, IIS config, ไฟล์ใน `Temporary ASP.NET Files` และ web root,
+รายชื่อไฟล์ใหม่พร้อม hash, scheduled task, service, autostart, WMI, บัญชีผู้ใช้, process และการเชื่อมต่อเครือข่าย
+**ไม่คัดลอก** ไฟล์ exe / dll (เก็บแค่ hash)
+
+ถ้าต้องเก็บ memory หรือ disk image ให้เก็บ**ก่อน**รัน collector (ดู `tools\Dump-W3wp.ps1`)
+
+## การวิเคราะห์ (`Analyze-IRData.ps1`)
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Analyze-IRData.ps1 -Path C:\cases\IR_Collect_HOST_20261210_120000.zip
+```
 
 | ตัวเลือก | ความหมาย |
 |---|---|
-| `-Path <zip หรือโฟลเดอร์>` | ผลจาก collector (บังคับ) |
-| `-IocFile <ไฟล์>` | รายการ IOC (ค่าเริ่มต้น `ioc.txt` ข้างสคริปต์): IPv4 = IP, 64 hex = SHA-256, ค่าอื่น = ข้อความ/ชื่อไฟล์ |
+| `-Path <zip หรือโฟลเดอร์>` | ผลจากขั้นที่ 1 (บังคับ) |
+| `-IocFile <ไฟล์>` | รายการ IOC (ค่าเริ่มต้น `ioc.txt`): IPv4 = IP, 64 hex = SHA-256, อื่นๆ = ข้อความ / ชื่อไฟล์ |
 | `-IocIp`, `-IocString` | เพิ่ม IOC จากบรรทัดคำสั่ง |
 | `-SinceUtc` | เปลี่ยนช่วงเวลาที่วิเคราะห์ (ค่าเริ่มต้น = ช่วงที่ collector เก็บ) |
-| `-OutDir`, `-DebugLog` | ที่เก็บผลลัพธ์ / เขียน `analysis_debug.log` |
+| `-OutDir` | ที่เก็บผล (ค่าเริ่มต้น `<zip>_analysis`) |
+| `-DebugLog` | เขียน `analysis_debug.log` (`run_analyze.cmd` เปิดให้อยู่แล้ว) |
 
-## การอ่านผล
+**วิเคราะห์ซ้ำเมื่อได้ IOC ใหม่** ไม่ต้องกลับไปเก็บใหม่ รันกับ zip เดิมได้เลย
 
-เปิด **`summary.txt`** หรือ **`FINDINGS.csv`** ก่อน
-- **HIGH** ต้องตรวจทันที เช่น webshell, payload ที่คอมไพล์ไว้, request โจมตีที่ได้ 2xx, ไฟล์ตรงกับ IOC, persistence ใหม่, การเชื่อมต่อไป C2, ยังไม่ได้ patch
-- **MEDIUM** ควรตรวจว่าเป็นของปกติหรือไม่
+```powershell
+.\Analyze-IRData.ps1 -Path C:\cases\IR_Collect_HOST_xxx.zip -IocIp 203.0.113.10 -IocString evil.aspx -OutDir C:\cases\HOST_rerun
+```
 
-ไฟล์สำคัญ: `hostinfo.txt` (ข้อมูลเครื่อง, สถานะ patch, event log ครอบคลุมช่วงเวลาหรือไม่), `iis_exploit_lines.csv`,
-`temp_aspnet_files.csv`, `webroot_scripts.csv`, `files_new_or_modified.csv`, CSV ของ persistence, `processes.csv`,
-`tcp_connections.csv`, `eventlog_timeline.csv` รายละเอียดอยู่ใน [README.txt](README.txt)
+> **อย่ารันหรือเปิดไฟล์ใดๆ ที่อยู่ใน collection** ด้วยโปรแกรมที่รันโค้ดได้ ไฟล์เหล่านั้นเป็นข้อมูลที่ผู้โจมตีควบคุมได้
 
-ถ้าต้องการให้ AI ช่วยวิเคราะห์ ให้แนบ [AI_ANALYSIS_GUIDE.md](AI_ANALYSIS_GUIDE.md) ไปพร้อมกับผลลัพธ์
+### ไฟล์ผลลัพธ์
+
+| ไฟล์ | ดูอะไร |
+|---|---|
+| **`summary.txt`** | สรุปทั้งหมด เริ่มที่นี่ |
+| **`FINDINGS.csv`** | รายการสิ่งที่พบ พร้อมระดับ HIGH / MEDIUM |
+| `hostinfo.txt` | ข้อมูลเครื่อง, สถานะ patch, event log ครอบคลุมช่วงเวลาที่สนใจหรือไม่ |
+| `iis_exploit_lines.csv` | ทุกบรรทัด IIS ที่ตรงรูปแบบการโจมตี |
+| `temp_aspnet_files.csv` | payload / webshell ที่ถูกคอมไพล์ใน `Temporary ASP.NET Files` |
+| `webroot_scripts.csv`, `files_new_or_modified.csv` | ไฟล์ใหม่หรือถูกแก้ |
+| `scheduled_tasks.csv`, `services.csv`, `autoruns_registry.csv`, `wmi_subscriptions.csv` | persistence |
+| `processes.csv`, `tcp_connections.csv` | process และการเชื่อมต่อขณะเก็บ |
+| `eventlog_timeline.csv` | timeline จาก event log |
+
+รายละเอียดทุกไฟล์อยู่ใน [README.txt](README.txt) ถ้าต้องการให้ AI ช่วยวิเคราะห์ ให้แนบ [AI_ANALYSIS_GUIDE.md](AI_ANALYSIS_GUIDE.md) ไปกับผลลัพธ์
+
+### เจาะลึกต่อด้วย `tools\Invoke-IRFacts.ps1`
+
+ย่อ collection หลายร้อย MB ให้เหลือสรุปข้อเท็จจริง 30–70 KB (ถอดรหัส PowerShell `-EncodedCommand`, parse IIS log ทุกบรรทัดที่ได้ 200/500, รายชื่อความลับแบบไม่แสดงค่า) ต้องมี Python 3
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\Invoke-IRFacts.ps1 -Zip C:\case\IR_Collect_HOST_xxx.zip
+```
+
+รายละเอียดและตัวอย่าง Claude Code agent อยู่ใน [tools/README.md](tools/README.md)
+
+## ข้อควรรู้ก่อนสรุปผล
+
+- **ไม่พบ HIGH ไม่ได้แปลว่าเครื่องปลอดภัย**: IIS log ไม่เก็บเนื้อหา POST / header, หลายเครื่องไม่ได้เปิด audit การสร้าง process
+  และ log อาจถูก rotate ไปแล้ว ควรดู EDR, firewall และ proxy log ประกอบ
+- **HTTP 500 ไม่ได้แปลว่าการโจมตีล้มเหลว** ให้เทียบเวลากับ PowerShell event และเวลาของไฟล์
+- **patch อย่างเดียวไม่พอ** ถ้าเคยถูกโจมตีสำเร็จ ต้องเปลี่ยน machineKey / AutoGenKeys และ secret ใน web.config ด้วย
+- ถ้าพบ `Compiled payload` ให้เก็บไฟล์ใน `Temporary ASP.NET Files` ไว้เป็นหลักฐาน (collector คัดลอกไว้ใน `tempaspnet\content\` แล้ว)
+- `ioc.txt` มี IOC สาธารณะ (Huntress, Field Effect, Recon InfoSec, ThreatDefence) และ IP จากการสอบสวนจริง
+  ส่วนใหญ่เป็น hosting เช่าที่เปลี่ยนบ่อย **ใช้เป็นเบาะแส ไม่ใช่ข้อพิสูจน์**
+- ตาราง build ของ patch อ้างอิงรายงานสาธารณะเดือน ธ.ค. 2026 ควรเทียบกับ advisory ของ Microsoft อีกครั้ง
+- ผลลัพธ์เป็นข้อมูลลับของเหตุการณ์ **ห้าม commit ขึ้น repo นี้**
+
+## ทางเลือก: ทำครบในขั้นตอนเดียว (`Invoke-IRTriage.ps1`)
+
+ใช้ได้เมื่อเครื่องเป้าหมายอนุญาตให้รันสคริปต์ที่มีกฎตรวจจับ
+แตก `iiscvescan-v*.zip` บนเครื่อง แล้วคลิกขวา `run_triage.cmd` หรือ `run_triage_nemesiis.cmd` → **Run as administrator**
+ผลอยู่ที่ `C:\IR_Triage_<ชื่อเครื่อง>_<วันเวลา>.zip` ถ้าขึ้น `ScriptContainedMaliciousContent` ให้กลับไปใช้แบบ 2 ขั้น
+
+## เครื่องมือเสริม (`tools/`)
+
+| ไฟล์ | ใช้ทำอะไร |
+|---|---|
+| `Invoke-IRFacts.ps1` | ย่อ collection เป็นสรุปข้อเท็จจริง |
+| `Watch-NemesIIS.ps1` | สแกนทุกเครื่องครั้งเดียว หรือเฝ้าระวังรายชั่วโมง (Server 2012 R2 ขึ้นไป) |
+| `Dump-W3wp.ps1` | dump memory ของ w3wp โดยไม่ต้องหยุดระบบ (ProcDump `-r`) |
 
 ## รองรับ
 
-- **Collector / Invoke-IRTriage**: Windows 7 / Server 2008 R2 ถึง Windows 11 / Server 2025, PowerShell 2.0–5.1 และ 7, ทุกภาษา ถ้าเปิดด้วย PowerShell 32 บิต จะสลับไปใช้ 64 บิตให้เอง
-- **Analyzer**: Windows + PowerShell 5.1 ขึ้นไป (ใช้ `Get-WinEvent` อ่านไฟล์ .evtx)
-
-## IOC
-
-`ioc.txt` มี IOC สาธารณะของ NemesIIS จาก Huntress, Field Effect, Recon InfoSec และ ThreatDefence (ธ.ค. 2026)
-และ IP ที่พบจากการสอบสวนเหตุการณ์จริง ส่วนใหญ่เป็น hosting เช่าที่เปลี่ยนบ่อย **ให้ใช้เป็นเบาะแส ไม่ใช่ข้อพิสูจน์**
-แก้ไขได้ตามกรณี และวิเคราะห์ซ้ำได้โดยไม่ต้องเก็บข้อมูลใหม่
-
-## ข้อควรระวัง
-
-- รัน collector แบบ **Administrator** ไม่อย่างนั้นจะไม่ได้ Security log, Prefetch, BAM และข้อมูลของผู้ใช้อื่น
-- **อย่าปิดหรือหลบ antivirus** บนเครื่องที่สงสัยว่าถูกเจาะ ถ้าถูกบล็อกให้ใช้แบบ A หรือขอ SOC อนุญาตแบบเจาะจง (ใช้ SHA-256 ของไฟล์)
-- ถ้าไม่พบ HIGH **ไม่ได้แปลว่าเครื่องปลอดภัย**: IIS log ไม่เก็บเนื้อหา POST, หลายเครื่องไม่ได้เปิด audit การสร้าง process
-  และ collector ไม่คัดลอกไฟล์ exe/dll (ตรวจได้แค่ hash) ควรดู EDR และ firewall / proxy log ประกอบ
-- ผลลัพธ์มีข้อมูลภายใน เช่น web.config, log และชื่อบัญชี ให้เก็บเป็นข้อมูลลับของเหตุการณ์ **และห้าม commit ขึ้น repo นี้**
-- ถ้าต้องเก็บ memory / disk image ให้เก็บก่อนรัน collector
-- ถ้าพบ `Compiled payload` ให้เก็บไฟล์ใน `Temporary ASP.NET Files` บนเครื่องเป็นหลักฐาน (collector คัดลอกไว้ให้แล้วใน `tempaspnet\content\`)
-- **patch อย่างเดียวไม่พอ** ถ้าเครื่องเคยถูกโจมตีสำเร็จ ต้องเปลี่ยน machineKey / AutoGenKeys และ secret ใน web.config ด้วย
-- ตาราง build ของ patch อ้างอิงจากรายงานสาธารณะเดือน ธ.ค. 2026 ควรเทียบกับ advisory ของ Microsoft อีกครั้ง
+| ส่วน | ระบบ |
+|---|---|
+| Collector / `Invoke-IRTriage.ps1` | Windows 7 / Server 2008 R2 ถึง Windows 11 / Server 2025, PowerShell 2.0–5.1 และ 7, ทุกภาษา (ถ้าเปิดด้วย PowerShell 32 บิต จะสลับเป็น 64 บิตให้เอง) |
+| Analyzer | Windows + PowerShell 5.1 ขึ้นไป (ใช้ `Get-WinEvent` อ่าน .evtx) |
 
 ## ประวัติเวอร์ชัน
 
 | เวอร์ชัน | รายละเอียด |
 |---|---|
-| v2.0.0 | เพิ่มแบบ 2 ขั้นตอน: `Collect-IRData.ps1` (ไม่มีกฎตรวจจับ ไม่ติด antivirus) + `Analyze-IRData.ps1` (วิเคราะห์นอกเครื่อง) พร้อม `run_collect*.cmd` / `run_analyze.cmd` และแพ็กเกจ collector แยก |
-| v1.0.1 | สคริปต์แสดงหมายเลขเวอร์ชัน, README เพิ่มส่วนดาวน์โหลด / SHA-256 / Unblock-File |
+| v2.0.0 | แบบ 2 ขั้นตอน: `Collect-IRData.ps1` (ไม่มีกฎตรวจจับ) + `Analyze-IRData.ps1` (วิเคราะห์นอกเครื่อง), `run_collect*.cmd` / `run_analyze.cmd` และแพ็กเกจ collector แยก |
+| v1.0.1 | สคริปต์แสดงเวอร์ชัน, README เพิ่มส่วนดาวน์โหลด / SHA-256 / Unblock-File |
 | v1.0.0 | เวอร์ชันแรก (`Invoke-IRTriage.ps1` แบบขั้นตอนเดียว) |
 
 ## แหล่งอ้างอิง
